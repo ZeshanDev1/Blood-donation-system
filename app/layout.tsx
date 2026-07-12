@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 
   // ✅ Google Search Console verification
   verification: {
-    google: 'HfdkvB8Y_OdhqwBC6nHG5sinWSv-Na5RAXOfmkKo3Sw',
+    google: 'sqyntL8ZidQ19W7pDukcp23jaSOQpIbHwJAJFhyqMWU',
   },
 }
 
