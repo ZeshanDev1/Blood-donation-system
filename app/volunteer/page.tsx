@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { BrandMark } from '@/components/BrandMark';
+import { PublicForm, FormFields, SubmitAction } from '@/components/PublicForm';
 import { API_BASE } from '@/lib/api';
 
 const SKILLS = [
@@ -82,17 +81,17 @@ export default function VolunteerPage() {
     }
   };
 
-  const inputCls = "w-full px-4 py-3 rounded-xl border border-red-600/25 bg-gray-900/60 text-white placeholder:text-gray-500 text-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-600/25 transition";
-  const labelCls = "block text-sm font-semibold text-white mb-1.5";
-  const sectionHdg = "text-xs font-bold uppercase tracking-widest text-red-500 mb-4 pb-1 border-b border-red-600/15";
+  const inputCls = "w-full";
+  const labelCls = "block text-sm font-semibold text-stone-800 mb-1.5";
+  const sectionHdg = "form-heading mb-4";
 
   if (success) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center px-4">
+      <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="text-center space-y-5 max-w-sm">
           <div className="mx-auto h-20 w-20 rounded-full bg-green-500/15 border border-green-500/30 flex items-center justify-center text-4xl">🎉</div>
-          <h2 className="text-3xl font-black text-white">Application Submitted!</h2>
-          <p className="text-gray-400 leading-relaxed">
+          <h2 className="text-3xl font-bold text-stone-900">Application Submitted!</h2>
+          <p className="text-stone-600 leading-relaxed">
             Thank you for volunteering with QBDS. Our team will review your application and reach out soon.
           </p>
           <p className="text-xs text-gray-600">Redirecting you home in a moment…</p>
@@ -102,61 +101,33 @@ export default function VolunteerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white relative overflow-hidden">
-      {/* bg glows */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-red-600/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-red-600/8 rounded-full blur-3xl" />
-      </div>
+    <PublicForm title="Volunteer registration" description="Tell us about your skills and experience so we can match you with a team.">
+      <form method="post" onSubmit={handleSubmit}>
+        <FormFields disabled={loading}>
 
-      <div className="max-w-2xl mx-auto px-4 py-12">
-
-        {/* header */}
-        <div className="text-center mb-10">
-          <Link href="/" className="inline-flex justify-center mb-6 hover:opacity-90 transition">
-            <BrandMark compact />
-          </Link>
-          <div className="inline-flex items-center gap-2 rounded-full border border-red-600/30 bg-red-600/10 px-4 py-1.5 text-xs font-semibold text-red-400 mb-4">
-            🙋 Join the Mission
-          </div>
-          <h1 className="text-4xl font-black text-white mb-3">Volunteer Registration</h1>
-          <p className="text-gray-400 text-sm max-w-md mx-auto leading-relaxed">
-            Help us save lives — from organising drives to raising awareness. Every hour you give makes a difference.
-          </p>
-        </div>
-
-        {/* form card */}
-        <div className="bg-black/70 border border-red-600/20 rounded-2xl p-5 sm:p-8 backdrop-blur-xl shadow-2xl space-y-8">
-          <form onSubmit={handleSubmit} className="space-y-8">
-
-            {error && (
-              <div className="flex items-start gap-3 rounded-xl border border-red-600/40 bg-red-600/12 px-4 py-3 text-sm text-red-400">
-                <span className="text-base mt-0.5 shrink-0">⚠️</span> {error}
-              </div>
-            )}
 
             {/* ── Personal Information ── */}
             <div>
               <p className={sectionHdg}>Personal Information</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className={labelCls}>Full Name <span className="text-red-500">*</span></label>
-                  <input name="fullName" value={form.fullName} onChange={handle} required
+                  <label htmlFor="fullName" className={labelCls}>Full Name <span className="text-red-500">*</span></label>
+                  <input id="fullName" name="fullName" value={form.fullName} onChange={handle} required
                     placeholder="e.g. Ahmed Khan" className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Email Address <span className="text-red-500">*</span></label>
-                  <input name="email" type="email" value={form.email} onChange={handle} required
+                  <label htmlFor="email" className={labelCls}>Email Address <span className="text-red-500">*</span></label>
+                  <input id="email" name="email" type="email" value={form.email} onChange={handle} required
                     placeholder="you@example.com" className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Phone Number <span className="text-red-500">*</span></label>
-                  <input name="phone" value={form.phone} onChange={handle} required
-                    placeholder="+92 300 0000000" className={inputCls} />
+                  <label htmlFor="phone" className={labelCls}>Phone Number <span className="text-red-500">*</span></label>
+                  <input id="phone" name="phone" value={form.phone} onChange={handle} required
+                    placeholder="03001234567" className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>City <span className="text-red-500">*</span></label>
-                  <input name="city" value={form.city} onChange={handle} required
+                  <label htmlFor="city" className={labelCls}>City <span className="text-red-500">*</span></label>
+                  <input id="city" name="city" value={form.city} onChange={handle} required
                     placeholder="Quetta" className={inputCls} />
                 </div>
                 <div>
@@ -167,8 +138,8 @@ export default function VolunteerPage() {
                         onClick={() => setForm(f => ({ ...f, gender: g }))}
                         className={`rounded-xl border py-2.5 text-sm font-semibold transition-all ${
                           form.gender === g
-                            ? 'border-red-500 bg-red-600/20 text-red-400 ring-1 ring-red-500/40'
-                            : 'border-red-600/20 bg-gray-900/40 text-gray-400 hover:border-red-600/40'
+                            ? 'border-red-500 bg-rose-50 text-primary ring-1 ring-red-500/40'
+                            : 'border-red-600/20 bg-white text-stone-600 hover:border-red-600/40'
                         }`}>
                         {g}
                       </button>
@@ -176,13 +147,13 @@ export default function VolunteerPage() {
                   </div>
                 </div>
                 <div>
-                  <label className={labelCls}>Age <span className="text-red-500">*</span></label>
-                  <input name="age" type="number" min={16} max={80} value={form.age} onChange={handle} required
+                  <label htmlFor="age" className={labelCls}>Age <span className="text-red-500">*</span></label>
+                  <input id="age" name="age" type="number" min={16} max={80} value={form.age} onChange={handle} required
                     placeholder="e.g. 22" className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Occupation <span className="text-red-500">*</span></label>
-                  <input name="occupation" value={form.occupation} onChange={handle} required
+                  <label htmlFor="occupation" className={labelCls}>Occupation <span className="text-red-500">*</span></label>
+                  <input id="occupation" name="occupation" value={form.occupation} onChange={handle} required
                     placeholder="e.g. Medical Student, Teacher…" className={inputCls} />
                 </div>
               </div>
@@ -191,17 +162,17 @@ export default function VolunteerPage() {
             {/* ── Skills ── */}
             <div>
               <p className={sectionHdg}>Skills <span className="text-red-500">*</span></p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-3">
                 {SKILLS.map(skill => {
                   const active = form.skills.includes(skill);
                   return (
                     <button key={skill} type="button" onClick={() => toggleSkill(skill)}
                       className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all ${
                         active
-                          ? 'border-red-500 bg-red-600/15 ring-1 ring-red-500/30'
-                          : 'border-red-600/20 bg-gray-900/40 hover:border-red-600/35 hover:bg-red-600/8'
+                          ? 'border-red-500 bg-rose-50 ring-1 ring-red-500/30'
+                          : 'border-red-600/20 bg-white hover:border-red-600/35 hover:bg-red-600/8'
                       }`}>
-                      <span className={`text-sm font-semibold ${active ? 'text-red-400' : 'text-gray-300'}`}>{skill}</span>
+                      <span className={`text-sm font-semibold ${active ? 'text-primary' : 'text-stone-700'}`}>{skill}</span>
                       <span className={`h-4 w-4 shrink-0 rounded-full border-2 transition ${active ? 'border-red-500 bg-red-500' : 'border-gray-600'}`} />
                     </button>
                   );
@@ -219,8 +190,8 @@ export default function VolunteerPage() {
                     onClick={() => setForm(f => ({ ...f, previousExperience: opt.val as 'yes' | 'no', organizationName: opt.val === 'no' ? '' : f.organizationName }))}
                     className={`rounded-xl border py-3 text-sm font-semibold transition-all ${
                       form.previousExperience === opt.val
-                        ? 'border-red-500 bg-red-600/20 text-red-400 ring-1 ring-red-500/40'
-                        : 'border-red-600/20 bg-gray-900/40 text-gray-300 hover:border-red-600/40'
+                        ? 'border-red-500 bg-rose-50 text-primary ring-1 ring-red-500/40'
+                        : 'border-red-600/20 bg-white text-stone-700 hover:border-red-600/40'
                     }`}>
                     {opt.label}
                   </button>
@@ -229,8 +200,8 @@ export default function VolunteerPage() {
 
               {form.previousExperience === 'yes' && (
                 <div className="animate-in fade-in slide-in-from-top-2 duration-200">
-                  <label className={labelCls}>Organization Name</label>
-                  <input name="organizationName" value={form.organizationName} onChange={handle}
+                  <label htmlFor="organizationName" className={labelCls}>Organization Name</label>
+                  <input id="organizationName" name="organizationName" value={form.organizationName} onChange={handle}
                     placeholder="e.g. Red Crescent, EDHI Foundation…" className={inputCls} />
                 </div>
               )}
@@ -251,23 +222,15 @@ export default function VolunteerPage() {
                     )}
                   </div>
                 </div>
-                <span className="text-sm text-gray-300 leading-relaxed">
-                  <span className="text-red-400 font-semibold">*</span> I agree to volunteer for blood donation campaigns and allow my information to be used for volunteer management purposes by QIMS Blood Donors Society.
+                <span className="text-sm text-stone-700 leading-relaxed">
+                  <span className="text-primary font-semibold">*</span> I agree to volunteer for blood donation campaigns and allow my information to be used for volunteer management purposes by QIMS Blood Donors Society.
                 </span>
               </label>
             </div>
 
-            <button type="submit" disabled={loading}
-              className="w-full rounded-xl bg-red-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-red-600/30 hover:bg-red-700 hover:shadow-red-600/50 hover:scale-[1.01] transition-all disabled:opacity-60 disabled:scale-100">
-              {loading ? 'Submitting…' : 'Submit Application →'}
-            </button>
-          </form>
-        </div>
-
-        <div className="mt-6 text-center">
-          <Link href="/" className="text-sm text-gray-500 hover:text-red-400 transition">← Back to Home</Link>
-        </div>
-      </div>
-    </div>
+          <SubmitAction label="Submit Application" loading={loading} error={error} />
+        </FormFields>
+      </form>
+    </PublicForm>
   );
 }

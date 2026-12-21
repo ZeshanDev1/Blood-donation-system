@@ -206,20 +206,20 @@ export default function AdminVolunteersPage() {
   const Row = ({ v, showAccept }: { v: Volunteer; showAccept: boolean }) => (
     <tr className="hover:bg-slate-50/70 transition-colors group cursor-pointer" onClick={() => setSelected(v)}>
       {/* name */}
-      <td className="px-5 py-4">
+      <td data-label="Volunteer" className="px-5 py-4">
         <p className="font-semibold text-slate-900 leading-tight">{v.fullName}</p>
         <p className="text-xs text-slate-400 mt-0.5">{v.email}</p>
         <p className="text-xs text-slate-400">{v.phone}</p>
       </td>
       {/* details */}
-      <td className="px-5 py-4">
+      <td data-label="City / Gender" className="px-5 py-4">
         <p className="text-sm text-slate-700 font-medium">{v.city}</p>
         <p className="text-xs text-slate-400">{v.gender} · {v.age} yrs</p>
       </td>
       {/* occupation */}
-      <td className="px-5 py-4 text-sm text-slate-600">{v.occupation}</td>
+      <td data-label="Occupation" className="px-5 py-4 text-sm text-slate-600">{v.occupation}</td>
       {/* skills */}
-      <td className="px-5 py-4">
+      <td data-label="Skills" className="px-5 py-4">
         <div className="flex flex-wrap gap-1">
           {v.skills.slice(0, 2).map(s => (
             <span key={s} className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 whitespace-nowrap">{s}</span>
@@ -230,10 +230,10 @@ export default function AdminVolunteersPage() {
         </div>
       </td>
       {/* date */}
-      <td className="px-5 py-4 text-xs text-slate-400 whitespace-nowrap">{formatDate(v.createdAt)}</td>
+      <td data-label="Applied" className="px-5 py-4 text-xs text-slate-400 whitespace-nowrap">{formatDate(v.createdAt)}</td>
       {/* actions */}
-      <td className="px-5 py-4">
-        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
+      <td data-label="Actions" className="px-5 py-4">
+        <div className="flex gap-2 opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
           {showAccept && (
             <button
               onClick={() => setConfirm({ type: 'accept', volunteer: v })}
@@ -267,7 +267,7 @@ export default function AdminVolunteersPage() {
       {/* page header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-3xl font-black text-slate-900">Volunteers</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight text-stone-900">Volunteers</h2>
           <p className="mt-1 text-slate-500">
             {loading ? 'Loading…' : `${pending.length} pending · ${registered.length} registered`}
           </p>
@@ -321,7 +321,7 @@ export default function AdminVolunteersPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-sm">
+                  <table className="record-table w-full min-w-[760px] text-sm">
                     <thead><TableHeaders /></thead>
                     <tbody className="divide-y divide-slate-50">
                       {filterFn(pending).map(v => <Row key={v._id} v={v} showAccept={true} />)}
@@ -349,7 +349,7 @@ export default function AdminVolunteersPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-sm">
+                  <table className="record-table w-full min-w-[760px] text-sm">
                     <thead><TableHeaders /></thead>
                     <tbody className="divide-y divide-slate-50">
                       {filterFn(registered).map(v => <Row key={v._id} v={v} showAccept={false} />)}

@@ -1,9 +1,11 @@
 'use client';
+import { TeamYearFilter } from '@/components/TeamYearFilter';
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '@/components/ui/button';
+import { Instagram, Facebook, ExternalLink, ArrowUpRight, Droplet, HeartPulse, Menu, X, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { SocietyLogo } from '@/components/PublicForm';
 import { BrandMark } from '@/components/BrandMark';
 import { API_BASE, imageSrc } from '@/lib/api';
 
@@ -18,6 +20,7 @@ interface EventItem {
 }
 
 interface StoryItem {
+  storyDate?: string;
   _id: string;
   title: string;
   description: string;
@@ -30,7 +33,27 @@ export default function Home() {
   const [stories, setStories] = useState<StoryItem[]>([]);
   const [storiesLoading, setStoriesLoading] = useState(true);
   const [team, setTeam] = useState<any[]>([]);
-const [teamLoading, setTeamLoading] = useState(true);
+  const [teamError, setTeamError] = useState(false);
+  const [teamLoading, setTeamLoading] = useState(true);
+  const [selectedTeam, setSelectedTeam] = useState('');
+  const categoryOf = (member: {category?: string; title?: string}) =>
+    member.category?.trim() || ['Social Media', 'Data Management'].find(name =>
+      member.title?.toLowerCase().includes(name.toLowerCase())) || 'General';
+  const categories = Array.from(new Set(['Social Media', 'Data Management', ...team.map(categoryOf)]));
+  const [year, setYear] = useState('');
+  const visibleMembers = team.filter(m => (!year || m.year === year) && (!selectedTeam || categoryOf(m) === selectedTeam));
+  const [mobileTeam, setMobileTeam] = useState(false);
+  const [memberIndex, setMemberIndex] = useState(0);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const update = () => setMobileTeam(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const currentMember = Math.min(memberIndex, Math.max(visibleMembers.length - 1, 0));
+  const displayedMembers = mobileTeam ? visibleMembers.slice(currentMember, currentMember + 1) : visibleMembers;
+  const facebook = process.env.NEXT_PUBLIC_FACEBOOK_URL?.trim() || 'https://www.facebook.com/share/1Fd6j4BsdL/';
 
   // Slideshow state
   const [activeStory, setActiveStory] = useState(0);
@@ -95,28 +118,6 @@ const [teamLoading, setTeamLoading] = useState(true);
 
   const featuredEvents = useMemo(() => events.slice(0, 6), [events]);
 
-  // Stats counter
-  const [donorsCount, setDonorsCount] = useState(0);
-  const [livesSaved, setLivesSaved] = useState(0);
-  const [successRate, setSuccessRate] = useState(0);
-
-  useEffect(() => {
-    let raf: number | null = null;
-    const start = Date.now();
-    const duration = 1200;
-    const from = { d: 0, l: 0, s: 0 };
-    const to = { d: 10000, l: 2000, s: 98 };
-    const step = () => {
-      const t = Math.min(1, (Date.now() - start) / duration);
-      setDonorsCount(Math.round(from.d + (to.d - from.d) * t));
-      setLivesSaved(Math.round(from.l + (to.l - from.l) * t));
-      setSuccessRate(Math.round(from.s + (to.s - from.s) * t));
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => { if (raf) cancelAnimationFrame(raf); };
-  }, []);
-
   const toggleEvent = (id: string) => {
     setExpandedEvent((prev) => (prev === id ? null : id));
   };
@@ -129,9 +130,10 @@ const [teamLoading, setTeamLoading] = useState(true);
       const res = await fetch(`${API_BASE}/api/public/team`);
       const data = await res.json();
 
-      if (active) setTeam(data.team || []);
+      if (!res.ok || !Array.isArray(data.team)) throw new Error('Team unavailable');
+      if (active) setTeam(data.team);
     } catch {
-      if (active) setTeam([]);
+      if (active) setTeamError(true);
     } finally {
       if (active) setTeamLoading(false);
     }
@@ -143,211 +145,87 @@ const [teamLoading, setTeamLoading] = useState(true);
 
 
 
+  const navigation = [
+    { label: 'Mission', href: '#mission' },
+    { label: 'Stories', href: '#stories' },
+    { label: 'Events', href: '#events' },
+    { label: 'Our Team', href: '#team' },
+    { label: 'Volunteer', href: '/volunteer' },
+  ];
+
   return (
-    <div className="min-h-screen bg-black overflow-hidden">
-      {/* Background */}
-      <div className="fixed inset-0 -z-10">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/20 rounded-full blur-3xl opacity-20" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-red-600/10 rounded-full blur-3xl opacity-10" />
-        <div className="absolute top-1/2 left-1/3 w-80 h-80 bg-red-600/10 rounded-full blur-3xl opacity-10" />
-      </div>
-
-      {/* Nav */}
-      <nav className="z-50 border-b border-red-900/20 bg-black/50 backdrop-blur-md sticky top-0">
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-3 sm:gap-6">
-          <Link href="/" aria-label="QBDS home" className="group min-w-0 shrink">
-            <BrandMark compact showFullName className="origin-left" />
-          </Link>
-
-          {/* Center nav links (desktop) */}
-          <div className="hidden lg:flex items-center gap-1">
-            {[
-              { label: 'Mission', href: '#mission' },
-              { label: 'Stories', href: '#stories' },
-              { label: 'Events', href: '#events' },
-              { label: 'Team', href: '#team' },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="relative px-4 py-2 text-sm font-semibold text-gray-300 transition-colors duration-300 hover:text-white group/navlink"
-              >
-                {item.label}
-                <span className="absolute bottom-1 left-4 right-4 h-0.5 origin-left scale-x-0 rounded-full bg-red-500 transition-transform duration-300 group-hover/navlink:scale-x-100" />
-              </a>
-            ))}
+    <div className="min-h-screen bg-white text-[#211e27] overflow-x-clip">
+      <p dir="rtl" lang="ar" className="bg-rose-50 py-1 text-center font-serif text-base leading-6 text-rose-900">
+        <span className="homepage-opening inline-block">بسم الله الرحمن الرحيم</span>
+      </p>
+      <nav aria-label="Main" className="sticky top-0 z-50 border-b border-black/5 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-1 px-3 min-[375px]:px-5 sm:px-10 h-17 lg:h-21">
+          <SocietyLogo />
+          <div className="hidden lg:flex gap-9 text-sm font-medium">
+            {navigation.map(item => <Link key={item.href} href={item.href} className="hover:text-[#c61939]">{item.label}</Link>)}
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Link href="/register" className="hidden sm:block">
-              <Button className="bg-red-600 hover:bg-red-700 text-white h-10 px-4 sm:px-6 text-sm font-semibold rounded-lg transition-all shadow-md shadow-red-600/40 hover:shadow-red-600/60">
-                Donate Blood
-              </Button>
+          <div className="flex items-center gap-2">
+            <Link href="/login" className="flex min-h-11 items-center whitespace-nowrap gap-1.5 text-sm font-semibold text-[#b71937] sm:px-4 sm:rounded-full sm:border sm:border-rose-200 hover:bg-rose-50">
+              Staff portal <ArrowUpRight size={16} className="hidden min-[375px]:block" />
             </Link>
-
-            {/* Mobile hamburger */}
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              aria-label="Toggle menu"
-              aria-expanded={mobileNavOpen}
-              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-lg border border-red-900/30 text-gray-200 hover:bg-red-600/10 hover:text-white transition"
-            >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                {mobileNavOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
+            <button type="button" aria-label="Toggle menu" aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen(v => !v)} className="lg:hidden grid size-11 place-items-center rounded-full bg-stone-100">
+              {mobileNavOpen ? <X /> : <Menu />}
             </button>
           </div>
         </div>
-
-        {/* Mobile dropdown menu */}
-        <AnimatePresence>
-          {mobileNavOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25 }}
-              className="lg:hidden overflow-hidden border-t border-red-900/20 bg-black/95 backdrop-blur-md"
-            >
-              <div className="px-4 py-4 space-y-1">
-                {[
-                  { label: 'Mission', href: '#mission' },
-                  { label: 'Stories', href: '#stories' },
-                  { label: 'Events', href: '#events' },
-                  { label: 'Team', href: '#team' },
-                ].map((item) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileNavOpen(false)}
-                    className="block rounded-lg px-4 py-3 text-sm font-semibold text-gray-200 hover:bg-red-600/10 hover:text-white transition"
-                  >
-                    {item.label}
-                  </a>
-                ))}
-                <Link href="/register" onClick={() => setMobileNavOpen(false)} className="block pt-2">
-                  <Button className="w-full bg-red-600 hover:bg-red-700 text-white h-11 text-sm font-semibold rounded-lg shadow-md shadow-red-600/40">
-                    Donate Blood
-                  </Button>
-                </Link>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {mobileNavOpen && <div className="lg:hidden absolute inset-x-0 top-full bg-white px-5 py-3 shadow-lg max-h-[70dvh] overflow-y-auto">
+          {navigation.map(item => <Link key={item.href} href={item.href} onClick={() => setMobileNavOpen(false)}
+            className="block border-t border-stone-100 py-3 font-semibold">{item.label}</Link>)}
+        </div>}
       </nav>
 
-      {/* Hero */}
-      <motion.section
-        id="mission"
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}
-        className="relative z-10 min-h-screen flex items-center justify-center px-4 py-20 scroll-mt-24 overflow-hidden"
-      >
-        {/* Campus backdrop with readability fades */}
-        <div className="absolute inset-0 z-0">
-          <motion.div
-            initial={{ scale: 1.08, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 1.6, ease: 'easeOut' }}
-            className="absolute inset-0"
-          >
-            <Image
-              src="/qims-campus.jpeg"
-              alt="Quetta Institute of Medical Sciences campus"
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover object-center"
-            />
-          </motion.div>
-          {/* light wash for global contrast */}
-          <div className="absolute inset-0 bg-black/35" />
-          {/* top + bottom fade so it blends into the black page (center stays clear) */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black" />
-          {/* side vignette to focus the centered text */}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-transparent to-black/70" />
-          {/* subtle brand-red glow from the bottom */}
-          <div className="absolute inset-0 bg-gradient-to-t from-red-950/30 via-transparent to-transparent" />
-        </div>
-
-        <div className="relative z-10 max-w-6xl mx-auto w-full">
-          <div className="text-center space-y-8">
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.5 }} className="inline-flex mx-auto">
-              <div className="px-4 py-2 bg-gradient-to-r from-red-600/20 to-red-600/10 border border-red-600/40 rounded-full text-red-400 text-sm font-semibold backdrop-blur-sm animate-pulse-glow">
-                ✨ Save Lives, Every Single Day
-              </div>
-            </motion.div>
-
-            <div className="space-y-4">
-              <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white leading-tight tracking-tight text-balance [text-shadow:0_4px_30px_rgba(0,0,0,0.85)]">
-                <span className="inline-block"><span className="text-red-600 [text-shadow:0_4px_30px_rgba(220,38,38,0.5)]">QIMS</span></span>
-                <br />
-                <span className="inline-block lg:whitespace-nowrap">Blood Donors Society</span>
-              </h1>
-            </div>
-
-            <p className="text-lg md:text-xl lg:text-2xl text-gray-200 max-w-3xl mx-auto leading-relaxed text-balance [text-shadow:0_2px_16px_rgba(0,0,0,0.9)]">
-              Connect compassionate donors with patients in urgent need. Our platform makes blood donation safe, efficient, and impactful.
+      <main>
+        <section id="mission" className="relative mx-auto grid max-w-7xl items-center gap-7 px-5 py-9 sm:px-10 sm:py-14 lg:grid-cols-[1.25fr_1fr] lg:gap-12 lg:py-16 scroll-mt-24">
+          <div className="text-center lg:text-left">
+            <p className="flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-semibold tracking-[.18em] uppercase text-[#ae1833]">
+              <MapPin size={15} /> Quetta, Pakistan
             </p>
-
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="flex gap-4 justify-center flex-wrap pt-4">
-              <Link href="/register">
-                <Button className="bg-red-600 hover:bg-red-700 text-white h-13 px-8 md:px-10 text-base md:text-lg font-semibold rounded-lg transition-all duration-300 shadow-lg shadow-red-600/50 hover:shadow-red-600/70 hover:scale-105">
-                  Register as Donor
-                </Button>
+            <h1 className="mt-5 text-[clamp(2.25rem,10.9vw,4.8rem)] lg:text-[clamp(3.6rem,5.85vw,4.9rem)] font-extrabold leading-[1.04] tracking-[-.055em]">
+              <span className="text-[#cb173a]">QIMS</span> Blood<br />Donors Society
+            </h1>
+            <div className="mt-7 sm:mt-9 flex justify-center lg:justify-start gap-2 sm:gap-4 text-[13px] min-[375px]:text-sm sm:text-base font-semibold">
+              <Link href="/register" className="flex items-center justify-center gap-2 rounded-full bg-[#c91839] text-white px-2.5 min-[390px]:px-4 sm:px-7 min-h-12 sm:min-h-14 shadow-lg shadow-rose-900/15 hover:bg-[#a5122e]">
+                <Droplet size={18} className="hidden min-[390px]:block" fill="currentColor" />Register as Donor
               </Link>
-              <Link href="/request">
-                <Button variant="outline" className="border-2 border-red-600/60 text-red-600 hover:border-red-600 hover:bg-red-600/10 h-13 px-8 md:px-10 text-base md:text-lg font-semibold rounded-lg transition-all duration-300">
-                  Request Blood
-                </Button>
+              <Link href="/request" className="flex items-center justify-center gap-2 rounded-full border border-stone-300 px-2.5 min-[390px]:px-4 sm:px-7 hover:bg-stone-50">
+                Request Blood <ArrowUpRight size={18} className="hidden sm:block" />
               </Link>
-              <Link href="/volunteer">
-                <Button variant="outline" className="border-2 border-white/30 text-white hover:border-white hover:bg-white/10 h-13 px-8 md:px-10 text-base md:text-lg font-semibold rounded-lg transition-all duration-300">
-                  🙋 Volunteer
-                </Button>
-              </Link>
-            </motion.div>
-
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 pt-12">
-              {[
-                { label: 'Active Donors', value: donorsCount },
-                { label: 'Lives Saved', value: livesSaved },
-                { label: 'Success Rate', value: successRate, suffix: '%' },
-              ].map((stat, idx) => (
-                <motion.div key={idx} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + idx * 0.1 }} className="modern-card p-6">
-                  <div className="space-y-2">
-                    <div className="text-4xl md:text-5xl font-black text-red-600">{stat.value.toLocaleString()}{stat.suffix || ''}</div>
-                    <p className="text-gray-400 text-sm md:text-base font-medium">{stat.label}</p>
-                  </div>
-                  <div className="card-glow" />
-                </motion.div>
-              ))}
-            </motion.div>
+            </div>
           </div>
-        </div>
-      </motion.section>
+          <div className="relative w-[94%] max-w-[490px] mx-auto aspect-[1.95] lg:aspect-[1.15]">
+            <div className="absolute inset-0 translate-x-2 -translate-y-2 rounded-[100px_24px_100px_24px] lg:rounded-[50%_9%_50%_9%] border border-rose-200" />
+            <Image src="/qims-campus.jpeg" alt="Quetta Institute of Medical Sciences campus" fill priority sizes="(max-width: 600px) 90vw, 490px"
+              className="object-cover object-center rounded-[100px_24px_100px_24px] lg:rounded-[50%_9%_50%_9%]" />
+            <div className="absolute -left-3 bottom-[8%] grid size-15 lg:size-22 place-items-center rounded-full bg-[#c91839] border-[5px] lg:border-[7px] border-white text-white">
+              <HeartPulse className="size-7 lg:size-11" strokeWidth={1.6} />
+            </div>
+          </div>
+        </section>
 
-      {/* ── STORIES SLIDESHOW ── */}
-      <section id="stories" className="relative z-10 py-16 sm:py-24 px-4 border-t border-red-900/20 scroll-mt-20">
+        <figure dir="rtl" className="bg-[#fff5f4] px-5 py-9 sm:py-12 text-center text-balance">
+          <blockquote>
+            <p lang="ar" className="font-serif text-[clamp(1.25rem,6.35vw,1.55rem)] sm:text-[2.15rem] leading-[1.85] text-[#9e1831]">وَمَنْ أَحْيَاهَا فَكَأَنَّمَا أَحْيَا النَّاسَ جَمِيعًا</p>
+            <p lang="ur" className="mt-2 text-lg sm:text-[1.4rem] leading-[1.9]">اور جس نے کسی ایک کی جان بچائی، اس نے گویا تمام انسانوں کی جان بچا لی۔</p>
+          </blockquote>
+          <figcaption lang="ur" className="mt-3 flex items-center justify-center gap-3 text-[#a61936] before:w-10 before:h-px before:bg-rose-200 after:w-10 after:h-px after:bg-rose-200">سورۃ المائدہ، آیت ۳۲</figcaption>
+        </figure>
+
+      <section id="stories" className="relative py-10 sm:py-16 px-5 border-t border-stone-100 scroll-mt-20">
         <div className="max-w-7xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center mb-16">
-            <p className="text-sm uppercase tracking-widest text-red-500 font-semibold mb-3">Community Stories</p>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-white mb-4 text-balance">Moments That Matter</h2>
-            <p className="text-lg text-gray-400 max-w-3xl mx-auto">Gallery of events and activities from our community initiatives</p>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center mb-7">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Moments That Matter</h2>
           </motion.div>
 
           {storiesLoading ? (
             <div className="h-[420px] sm:h-[520px] rounded-3xl border border-red-600/20 bg-gray-900/20 animate-pulse" />
           ) : stories.length === 0 ? (
-            <div className="modern-card p-12 text-center rounded-2xl">
-              <div className="card-glow" />
-              <p className="text-xl text-gray-300 relative z-10">No stories published yet</p>
-              <p className="text-gray-400 mt-2 relative z-10">Check back soon for highlights from our community</p>
-            </div>
+            <p className="text-center text-stone-600">Check back soon for highlights from our community.</p>
           ) : (
             <div
               className="relative"
@@ -391,7 +269,7 @@ const [teamLoading, setTeamLoading] = useState(true);
                       className="max-w-2xl"
                     >
                       <p className="text-xs uppercase tracking-[0.25em] text-red-400 font-semibold mb-2">
-                        Story {activeStory + 1} of {stories.length}
+                        Story {activeStory + 1} of {stories.length}{stories[activeStory].storyDate && ' · ' + stories[activeStory].storyDate}
                       </p>
                       <h3 className="text-3xl md:text-5xl font-black text-white mb-3 leading-tight drop-shadow-lg">
                         {stories[activeStory].title}
@@ -528,12 +406,10 @@ const [teamLoading, setTeamLoading] = useState(true);
       </AnimatePresence>
 
       {/* ── EVENTS SECTION ── */}
-      <section id="events" className="relative z-10 py-16 sm:py-24 px-4 border-t border-red-900/20 scroll-mt-20">
+      <section id="events" className="relative py-10 sm:py-16 px-5 border-t border-stone-100 scroll-mt-20">
         <div className="max-w-7xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-16">
-            <p className="text-sm uppercase tracking-widest text-red-500 font-semibold mb-3">Community Events</p>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-white mb-4 text-balance">Upcoming Blood Drives</h2>
-            <p className="text-lg text-gray-400 max-w-3xl">Explore live events posted by our team. Every event updates automatically when new drives are scheduled in your area.</p>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center mb-7">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Upcoming Blood Drives</h2>
           </motion.div>
 
           {eventsLoading ? (
@@ -543,11 +419,7 @@ const [teamLoading, setTeamLoading] = useState(true);
               ))}
             </div>
           ) : featuredEvents.length === 0 ? (
-            <div className="modern-card p-12 text-center rounded-2xl">
-              <div className="card-glow" />
-              <p className="text-xl text-gray-300 relative z-10">No events published yet</p>
-              <p className="text-gray-400 mt-2 relative z-10">Check back soon for new donation drives</p>
-            </div>
+            <p className="text-center text-stone-600">Check back soon for new donation drives.</p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {featuredEvents.map((event, index) => {
@@ -723,19 +595,49 @@ const [teamLoading, setTeamLoading] = useState(true);
       </section>
 
       {/* Team Section */}
-      <section id="team" className="relative z-10 py-16 sm:py-24 px-4 border-t border-red-900/20 scroll-mt-20">
+      <section id="team" className="relative py-10 sm:py-16 px-5 border-t border-stone-100 scroll-mt-20">
         <div className="max-w-7xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center mb-16">
-            <p className="text-sm uppercase tracking-widest text-red-500 font-semibold mb-3">Our Team</p>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-white mb-4 text-balance">Meet Our Team</h2>
-            <p className="text-lg text-gray-400 max-w-3xl mx-auto">Dedicated professionals committed to saving lives</p>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center mb-7">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Meet Our Team</h2>
           </motion.div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 md:gap-12">
-            {team.map((member, idx) => (
+          <TeamYearFilter buttons members={team} value={year} onChange={y => { setYear(y); setSelectedTeam(''); setMemberIndex(0); }} />
+          {(!year || team.some(m => m.year === year)) && <div role="group" aria-label="Our Team" className="mb-6 flex gap-2 overflow-x-auto pb-2 justify-center-safe [scrollbar-width:none]">
+            {['', ...categories].map(category => (
+              <button key={category} aria-pressed={selectedTeam === category} onClick={() => { setSelectedTeam(category); setMemberIndex(0); }}
+                className="shrink-0 rounded-full border border-stone-200 px-3 sm:px-5 min-h-11 text-xs sm:text-sm font-medium hover:border-rose-500 aria-pressed:bg-[#c91839] aria-pressed:border-[#c91839] aria-pressed:text-white">
+                {category || 'All teams'}
+              </button>
+            ))}
+          </div>}
+          <p role="status" className="mb-5 text-center text-stone-600">
+            {teamLoading ? 'Loading members…'
+              : teamError ? 'Unable to load the team. Please refresh the page.'
+              : visibleMembers.length ? ''
+              : selectedTeam ? 'No members listed in this category.'
+              : year ? `No team members have been assigned to ${year} yet.`
+              : 'No members listed yet.'}
+          </p>
+          {mobileTeam && visibleMembers.length > 0 && (
+            <div role="group" aria-label="Team member navigation" className="mx-auto mb-6 flex max-w-sm items-center justify-between gap-2 text-sm">
+              <button type="button" disabled={currentMember === 0} onClick={() => setMemberIndex(currentMember - 1)}
+                className="min-h-11 rounded-xl border border-rose-200 px-3 font-semibold text-rose-800 disabled:opacity-40">
+                Previous
+              </button>
+              <span aria-live="polite" aria-atomic="true" className="tabular-nums">
+                {currentMember + 1} of {visibleMembers.length}
+              </span>
+              <button type="button" disabled={currentMember + 1 === visibleMembers.length} onClick={() => setMemberIndex(currentMember + 1)}
+                className="min-h-11 rounded-xl border border-rose-200 px-3 font-semibold text-rose-800 disabled:opacity-40">
+                Next
+              </button>
+            </div>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 md:gap-12">
+            {displayedMembers.map((member, idx) => (
               <motion.div
                 key={member._id}
-                initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                initial={mobileTeam ? false : { opacity: 0, y: 30, scale: 0.95 }}
                 whileInView={{ opacity: 1, y: 0, scale: 1 }}
                 viewport={{ once: true, margin: '-50px' }}
                 transition={{ delay: idx * 0.12, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -758,15 +660,15 @@ const [teamLoading, setTeamLoading] = useState(true);
                 </div>
 
                 {/* Name + title */}
-                <h4 className="mt-7 text-2xl font-black text-white transition-colors duration-300 group-hover:text-red-500">
+                <h4 className="mt-7 text-2xl font-bold text-stone-900 transition-colors duration-300 group-hover:text-red-500">
                   {member.name}
                 </h4>
-                <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-red-600/30 bg-red-600/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-red-400">
-                  {member.title}
+                <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-red-600/30 bg-red-600/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-red-700">
+                  {member.title} {member.year}
                 </p>
 
                 {member.bio && (
-                  <p className="mt-4 max-w-xs text-sm leading-relaxed text-gray-400">
+                  <p className="mt-4 max-w-xs text-sm leading-relaxed text-stone-600">
                     {member.bio}
                   </p>
                 )}
@@ -776,29 +678,14 @@ const [teamLoading, setTeamLoading] = useState(true);
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="relative z-10 py-16 sm:py-24 px-4 border-t border-red-900/20">
-        <div className="max-w-5xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="modern-card p-12 md:p-16 text-center">
-            <div className="card-glow" />
-            <div className="relative z-10">
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-white mb-4 text-balance">Ready to Make a Difference?</h2>
-              <p className="text-lg md:text-xl text-gray-300 mb-8">Join thousands of donors and patients saving lives every single day</p>
-              <div className="flex gap-4 justify-center flex-wrap">
-                <Link href="/register">
-                  <Button className="bg-red-600 hover:bg-red-700 text-white h-13 px-10 text-lg font-semibold rounded-lg transition-all shadow-lg shadow-red-600/50 hover:shadow-red-600/70 hover:scale-105">Register as Donor</Button>
-                </Link>
-                <Link href="/request">
-                  <Button variant="outline" className="border-2 border-white/30 text-white hover:border-white hover:bg-white/10 h-13 px-10 text-lg font-semibold rounded-lg transition-all">Request Blood</Button>
-                </Link>
-              </div>
-            </div>
-          </motion.div>
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-5 px-6 pb-14 text-center">
+          <p dir="rtl" lang="ur" className="text-xl sm:text-2xl leading-loose">آپ کا عطیہ کردہ خون کسی کی زندگی کی نئی امید بن سکتا ہے۔</p>
+          <Link href="/register" className="shrink-0 rounded-full bg-[#c91839] px-6 py-3 font-semibold text-white hover:bg-[#a5122e]">Register as Donor</Link>
         </div>
-      </section>
+      </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-red-900/20 bg-gradient-to-b from-black to-gray-950 pt-16 pb-8 px-4">
+      <footer className="relative z-10 border-t border-red-900/20 bg-[#211e27] text-stone-300 pt-16 pb-8 px-4">
         <div className="max-w-7xl mx-auto">
 
           {/* top grid */}
@@ -812,17 +699,22 @@ const [teamLoading, setTeamLoading] = useState(true);
               <p className="text-gray-400 text-sm leading-relaxed">
                 Connecting compassionate donors with patients in urgent need. Building a healthier QIMS community, one donation at a time.
               </p>
-              {/* social */}
-              <a href="https://www.instagram.com/qims_blood_donor?igsh=N2FsNm80dm5uZ3Rq"
-                target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-3 rounded-xl border border-red-900/25 bg-red-600/5 px-4 py-2.5 text-gray-400 transition hover:border-red-600/60 hover:bg-red-600/15 hover:text-white group">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-red-500 group-hover:text-red-400 shrink-0"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-                <div>
-                  <p className="text-xs font-bold text-white leading-tight">Instagram</p>
-                  <p className="text-[11px] text-gray-500">@qims_blood_donor</p>
-                </div>
-                <svg className="h-3 w-3 ml-1 opacity-40 group-hover:opacity-100 transition shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-              </a>
+              <div role="group" aria-label="Social media" className="grid gap-2 sm:gap-3">
+                {[
+                  { label: 'Instagram', detail: '@qims_blood_donor', href: 'https://www.instagram.com/qims_blood_donor?igsh=N2FsNm80dm5uZ3Rq', Icon: Instagram },
+                  { label: 'Facebook', detail: 'QIMS Blood Donor Society', href: facebook, Icon: Facebook },
+                ].map(({ label, detail, href, Icon }) => (
+                  <a key={label} href={href} target="_blank" rel="noopener noreferrer"
+                    className="group flex items-center gap-3 rounded-xl border border-red-900/25 bg-red-600/5 px-3 py-2.5 text-gray-400 transition hover:border-red-600/60 hover:bg-red-600/15 hover:text-white sm:px-4">
+                    <Icon aria-hidden="true" className="size-4 shrink-0 text-red-500 group-hover:text-red-400" />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold leading-tight text-white">{label}</span>
+                      <span className="block text-[11px]">{detail}</span>
+                    </span>
+                    <ExternalLink aria-hidden="true" className="ml-auto size-3 shrink-0 opacity-60 transition group-hover:opacity-100" />
+                  </a>
+                ))}
+              </div>
             </div>
 
             {/* navigation column */}
@@ -874,7 +766,7 @@ const [teamLoading, setTeamLoading] = useState(true);
                   <span className="mt-0.5 shrink-0 text-red-500">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
                   </span>
-                  <span>QIMS Campus, Blood Donors Society Office</span>
+                  <span>Pathology Department, QIMS, Quetta Cantt</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <span className="shrink-0 text-red-500">
@@ -886,7 +778,7 @@ const [teamLoading, setTeamLoading] = useState(true);
                   <span className="shrink-0 text-red-500">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                   </span>
-                  <a href="mailto:qimsblooddonorsociety@gmail.com" className="hover:text-red-400 transition">qimsblooddonorsociety@gmail.com</a>
+                  <a href="mailto:qimsblooddonorsociety@gmail.com" className="break-all hover:text-red-400 transition">qimsblooddonorsociety@gmail.com</a>
                 </li>
               </ul>
             </div>

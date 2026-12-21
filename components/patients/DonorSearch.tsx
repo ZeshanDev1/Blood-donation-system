@@ -33,15 +33,17 @@ export default function DonorSearch() {
 
     try {
       const params = new URLSearchParams();
-      if (searchBloodType) params.append('bloodType', searchBloodType);
+      if (searchBloodType) params.append('bloodGroup', searchBloodType);
       if (searchCity) params.append('city', searchCity);
 
       const response = await fetch(
-        `${API_BASE}/api/public/donors/search?${params.toString()}`
+        `${API_BASE}/api/public/donors/search?${params.toString()}`,
+        { headers: { Authorization: 'Bearer ' + localStorage.getItem('adminToken') } }
       );
 
       if (!response.ok) {
-        throw new Error('Failed to search donors');
+        setDonors([]);
+        throw new Error('Sign in with Donors access to search the directory.');
       }
 
       const data = await response.json();
@@ -59,12 +61,12 @@ export default function DonorSearch() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
+      <Card className="border-0 shadow-none py-0">
+        <CardHeader className="px-0">
           <CardTitle>Find Available Donors</CardTitle>
-          <CardDescription>Search for available donors by blood group and city</CardDescription>
+
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0">
           <form onSubmit={handleSearch} className="space-y-4">
             {error && (
               <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-md">
@@ -72,7 +74,7 @@ export default function DonorSearch() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-2">
                 <label htmlFor="bloodType" className="text-sm font-medium">Blood Group</label>
                 <div className="relative">
@@ -81,7 +83,7 @@ export default function DonorSearch() {
                     value={searchBloodType}
                     onChange={(e) => setSearchBloodType(e.target.value)}
                     disabled={loading}
-                    className="w-full px-4 py-3 pr-10 border border-red-600/30 rounded-lg bg-gray-900/50 text-white hover:border-red-600/50 focus:border-red-600 focus:ring-1 focus:ring-red-600/50 transition-all duration-300 appearance-none"
+                    className="w-full px-4 py-3 pr-10 border border-red-600/30 rounded-lg bg-white text-stone-900 hover:border-red-600/50 focus:border-red-600 focus:ring-1 focus:ring-red-600/50 transition-all duration-300 appearance-none"
                   >
                   <option value="">Any</option>
                   <option value="O+">O+</option>
@@ -112,7 +114,7 @@ export default function DonorSearch() {
               </div>
 
               <div className="flex items-end">
-                <Button type="submit" disabled={loading || (!searchBloodType && !searchCity)}>
+                <Button className="h-12 w-full rounded-full" type="submit" disabled={loading || (!searchBloodType && !searchCity)}>
                   {loading ? 'Searching...' : 'Search'}
                 </Button>
               </div>
@@ -122,12 +124,12 @@ export default function DonorSearch() {
       </Card>
 
       {hasSearched && (
-        <Card>
-          <CardHeader>
+        <Card className="border-0 shadow-none py-0">
+          <CardHeader className="px-0">
             <CardTitle>Available Donors</CardTitle>
             <CardDescription>Donors available with {searchBloodType} blood type</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-0">
             {loading ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>

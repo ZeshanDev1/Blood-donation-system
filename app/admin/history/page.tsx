@@ -8,6 +8,7 @@ import { API_BASE } from '@/lib/api';
 interface HistoryEntry {
   donorId: string;
   donorName: string;
+  designation?: string;
   donorBloodGroup: string;
   recipientName: string;
   bloodGroup: string;
@@ -77,9 +78,9 @@ export default function AdminHistoryPage() {
 
   /* form state */
   const emptyForm = {
-    donorId: '', recipientName: '', bloodGroup: '',
+    designation: '', donorId: '', recipientName: '', bloodGroup: '',
     donationDate: new Date().toISOString().split('T')[0],
-    hospitalName: 'QIMS Hospital', notes: '',
+    hospitalName: '', notes: '',
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -93,7 +94,7 @@ export default function AdminHistoryPage() {
     if (!token) return;
     Promise.all([
       fetch(`${API_BASE}/api/admin/history`, { headers }).then(r => r.json()),
-      fetch(`${API_BASE}/api/admin/donors`,  { headers }).then(r => r.json()),
+      fetch(`${API_BASE}/api/admin/history/options`,  { headers }).then(r => r.json()),
     ]).then(([hData, dData]) => {
       setHistory(hData.history || []);
       setDonors(dData.donors  || []);
@@ -110,12 +111,15 @@ export default function AdminHistoryPage() {
 
   /* filter logic */
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
+    const exactGroup = BLOOD_GROUPS.find(group => group.toLowerCase() === q);
     const now = Date.now();
     return history.filter(h => {
-      if (q && !h.donorName.toLowerCase().includes(q) &&
-               !h.recipientName.toLowerCase().includes(q) &&
-               !h.hospitalName.toLowerCase().includes(q)) return false;
+      if (exactGroup) {
+        if (h.bloodGroup !== exactGroup) return false;
+      } else if (q && ![h.donorName, h.recipientName, h.hospitalName, h.designation, h.notes,
+        h.bloodGroup, h.donorBloodGroup, h.donationDate?.slice(0, 10), formatDate(h.donationDate)]
+        .some(value => value?.toLowerCase().includes(q))) return false;
       if (filterBG && h.bloodGroup !== filterBG) return false;
       if (filterDate) {
         const ms = new Date(h.donationDate).getTime();
@@ -142,7 +146,7 @@ export default function AdminHistoryPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.donorId || !form.bloodGroup || !form.donationDate || !form.hospitalName) {
-      setToast({ msg: 'Donor, Blood Group, Date and Hospital are required.', ok: false });
+      setToast({ msg: 'Donor, Blood Group, Date and Location are required.', ok: false });
       return;
     }
     setSubmitting(true);
@@ -176,12 +180,12 @@ export default function AdminHistoryPage() {
       {/* header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-3xl font-black text-slate-900">Donation History</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight text-stone-900">Donation History</h2>
           <p className="mt-1 text-slate-500">{loading ? 'Loading…' : `${history.length} total entries`}</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-red-700 transition"
+          className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-red-700 transition"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -205,8 +209,8 @@ export default function AdminHistoryPage() {
           <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
           </svg>
-          <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Search donor, recipient, hospital…"
+          <input type="search" aria-label="Search donation history" value={search} onChange={e => setSearch(e.target.value)}
+            placeholder="Name, hospital, group, date or notes"
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 transition"
           />
         </div>
@@ -256,10 +260,10 @@ export default function AdminHistoryPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="record-table w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100">
-                  {['Date', 'Donor', 'Blood Group', 'Recipient', 'Hospital', 'Notes'].map(h => (
+                  {['Date', 'Donor', 'Blood Group', 'Recipient', 'Location', 'Notes'].map(h => (
                     <th key={h} className="px-5 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap">
                       {h}
                     </th>
@@ -273,33 +277,33 @@ export default function AdminHistoryPage() {
                     <tr key={`${entry.donorId}-${i}`} className="hover:bg-slate-50/70 transition-colors">
 
                       {/* date */}
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td data-label="Date" className="px-5 py-4 whitespace-nowrap">
                         <p className="font-semibold text-slate-800">{formatDate(entry.donationDate)}</p>
                       </td>
 
                       {/* donor */}
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-slate-900">{entry.donorName}</p>
+                      <td data-label="Donor" className="px-5 py-4">
+                        <p className="font-semibold text-slate-900">{entry.donorName}</p><p className="text-xs text-slate-500">{entry.designation}</p>
                         <span className={`mt-1 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-black ${bgClass}`}>
                           {entry.donorBloodGroup}
                         </span>
                       </td>
 
                       {/* donated blood group */}
-                      <td className="px-5 py-4">
+                      <td data-label="Blood Group" className="px-5 py-4">
                         <span className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-sm font-black ${BG_COLORS[entry.bloodGroup] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                           {entry.bloodGroup}
                         </span>
                       </td>
 
                       {/* recipient */}
-                      <td className="px-5 py-4 text-slate-700">{entry.recipientName || '—'}</td>
+                      <td data-label="Recipient" className="px-5 py-4 text-slate-700">{entry.recipientName || '—'}</td>
 
                       {/* hospital */}
-                      <td className="px-5 py-4 text-slate-600 whitespace-nowrap">{entry.hospitalName}</td>
+                      <td data-label="Location" className="px-5 py-4 text-slate-600 whitespace-nowrap">{entry.hospitalName}</td>
 
                       {/* notes */}
-                      <td className="px-5 py-4 text-slate-400 max-w-[200px] truncate">{entry.notes || '—'}</td>
+                      <td data-label="Notes" className="px-5 py-4 text-slate-400 max-w-[200px] truncate">{entry.notes || '—'}</td>
                     </tr>
                   );
                 })}
@@ -312,7 +316,7 @@ export default function AdminHistoryPage() {
       {/* ── Log Donation Modal ── */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+          <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white shadow-2xl max-h-[90dvh] overflow-y-auto">
 
             {/* modal header */}
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-6 py-5">
@@ -328,12 +332,12 @@ export default function AdminHistoryPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="px-6 py-6 space-y-4">
+            <form onSubmit={handleSubmit} className="px-4 sm:px-6 py-6 space-y-4">
 
               {/* donor select */}
               <div>
                 <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Donor <span className="text-red-500">*</span>
+                  Donor Name <span className="text-red-500">*</span>
                 </label>
                 <select value={form.donorId} onChange={e => setForm(f => ({ ...f, donorId: e.target.value }))} required
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 transition">
@@ -344,8 +348,16 @@ export default function AdminHistoryPage() {
                 </select>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-semibold">
+                <label>Month
+                  <input readOnly className="mt-2 w-full rounded-lg bg-slate-100 p-3" value={form.donationDate ? new Date(form.donationDate).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' }) : ''} />
+                </label>
+                <label>Designation *
+                  <input required className="mt-2 w-full rounded-lg border p-3" placeholder="e.g. Student" value={form.designation} onChange={e => setForm(f => ({ ...f, designation: e.target.value }))} />
+                </label>
+              </div>
               {/* blood group + date */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Blood Group Donated <span className="text-red-500">*</span>
@@ -370,7 +382,7 @@ export default function AdminHistoryPage() {
               {/* hospital */}
               <div>
                 <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Hospital / Venue <span className="text-red-500">*</span>
+                  Location (donation or recipient) <span className="text-red-500">*</span>
                 </label>
                 <input type="text" value={form.hospitalName}
                   onChange={e => setForm(f => ({ ...f, hospitalName: e.target.value }))} required
@@ -410,7 +422,7 @@ export default function AdminHistoryPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={submitting}
-                  className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white hover:bg-red-700 transition disabled:opacity-60">
+                  className="flex-1 rounded-full bg-primary py-2.5 text-sm font-bold text-white hover:bg-red-700 transition disabled:opacity-60">
                   {submitting ? 'Saving…' : 'Save Entry'}
                 </button>
               </div>

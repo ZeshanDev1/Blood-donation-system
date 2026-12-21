@@ -5,6 +5,8 @@ import { useAdminAuth } from '@/lib/adminAuthContext';
 import { API_BASE, imageSrc } from '@/lib/api';
 
 interface StoryItem {
+  storyDate?: string;
+  createdAt?: string;
   _id: string;
   title: string;
   description: string;
@@ -12,11 +14,13 @@ interface StoryItem {
 }
 
 interface StoryFormState {
+  storyDate: string;
   title: string;
   description: string;
 }
 
 const emptyForm: StoryFormState = {
+  storyDate: '',
   title: '',
   description: '',
 };
@@ -58,6 +62,7 @@ export default function AdminStoriesPage() {
   const handleEdit = (story: StoryItem) => {
     setEditingId(story._id);
     setForm({
+      storyDate: story.storyDate || '',
       title: story.title,
       description: story.description,
     });
@@ -73,6 +78,7 @@ export default function AdminStoriesPage() {
 
     try {
       const payload = new FormData();
+      payload.append('storyDate', form.storyDate.trim());
       payload.append('title', form.title);
       payload.append('description', form.description);
 
@@ -136,12 +142,12 @@ export default function AdminStoriesPage() {
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
 
           {/* Header bar */}
-          <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-red-600 to-rose-500 px-8 py-5">
+          <div className="flex items-center justify-between gap-4 bg-[#fff5f4] px-4 sm:px-8 py-5">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-white">
+              <h2 className="text-2xl font-bold tracking-tight text-stone-900">
                 {editingId ? 'Edit Story' : 'Create New Story'}
               </h2>
-              <p className="mt-0.5 text-sm text-red-100">
+              <p className="mt-0.5 text-sm text-stone-600">
                 {editingId
                   ? 'Update the fields below and save your changes.'
                   : 'Add a story to the Moments That Matter section on the homepage.'}
@@ -151,7 +157,7 @@ export default function AdminStoriesPage() {
               <button
                 type="button"
                 onClick={resetForm}
-                className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/25"
+                className="flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-primary backdrop-blur-sm transition hover:bg-white/25"
               >
                 <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -162,10 +168,18 @@ export default function AdminStoriesPage() {
           </div>
 
           {/* Two-column body */}
-          <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
+          <div className="grid gap-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
 
             {/* Left — text fields */}
-            <div className="space-y-6 p-8">
+            <div className="space-y-6 p-4 sm:p-8">
+
+              <label className="block text-sm font-semibold text-slate-700">
+                Story year or date
+                <input value={form.storyDate} placeholder="2024 or 2024-06-15"
+                  onChange={e => setForm({ ...form, storyDate: e.target.value })}
+                  className="mt-2 block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" />
+                <span className="mt-1 block text-xs font-normal text-slate-500">Newest first. Leave blank to use the upload date.</span>
+              </label>
 
               {/* Title */}
               <div className="space-y-1.5">
@@ -235,7 +249,7 @@ export default function AdminStoriesPage() {
             </div>
 
             {/* Right — image upload */}
-            <div className="flex flex-col gap-5 border-l border-slate-100 bg-slate-50/60 p-8">
+            <div className="flex flex-col gap-5 border-l border-slate-100 bg-slate-50/60 p-4 sm:p-8">
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
                   <svg className="h-4 w-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -261,7 +275,7 @@ export default function AdminStoriesPage() {
                   {imagePreviewUrl ? (
                     <>
                       <img src={imagePreviewUrl} alt="Preview" className="h-full w-full object-cover" />
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 opacity-0 transition hover:opacity-100">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 opacity-100 pointer-fine:opacity-0 transition hover:opacity-100">
                         <svg className="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                         </svg>
@@ -287,7 +301,10 @@ export default function AdminStoriesPage() {
                     accept="image/*"
                     className="sr-only"
                     required={!editingId}
-                    onChange={(e) => setSelectedImage(e.target.files?.[0] || null)}
+                    onChange={(e) => {
+                      setSelectedImage(e.target.files?.[0] || null);
+                      e.target.value = '';
+                    }}
                   />
                 </div>
 
@@ -326,7 +343,7 @@ export default function AdminStoriesPage() {
           </div>
 
           {/* Footer actions */}
-          <div className="flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/80 px-8 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/80 px-4 sm:px-8 py-4">
             <p className="text-xs text-slate-400">
               {editingId
                 ? 'Changes will update the story immediately on the homepage.'
@@ -345,7 +362,7 @@ export default function AdminStoriesPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 rounded-xl bg-red-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
+                className="flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
               >
                 {saving ? (
                   <>
@@ -423,6 +440,7 @@ export default function AdminStoriesPage() {
                   </div>
                 )}
                 <h4 className="absolute bottom-3 left-3 right-3 text-base font-black leading-tight text-white line-clamp-2">
+                  <span className="block text-xs font-medium text-white">{story.storyDate || story.createdAt?.slice(0, 10)}</span>
                   {story.title}
                 </h4>
               </div>
@@ -435,7 +453,7 @@ export default function AdminStoriesPage() {
                   <button
                     type="button"
                     onClick={() => handleEdit(story)}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2 text-xs font-semibold text-white transition hover:bg-red-700 active:scale-[0.97]"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-primary py-2 text-xs font-semibold text-white transition hover:bg-red-700 active:scale-[0.97]"
                   >
                     <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />

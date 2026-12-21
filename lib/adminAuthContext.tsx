@@ -6,6 +6,8 @@ import { API_BASE } from '@/lib/api';
 export interface AdminUser {
   _id: string;
   username: string;
+  owner: boolean;
+  permissions: string[];
 }
 
 interface AdminAuthContextType {
@@ -25,14 +27,22 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const storedToken = localStorage.getItem('adminToken');
-    const storedAdmin = localStorage.getItem('adminUser');
-
-    if (storedToken && storedAdmin) {
-      setToken(storedToken);
-      setAdmin(JSON.parse(storedAdmin));
+    if (!storedToken) {
+      setLoading(false);
+      return;
     }
-
-    setLoading(false);
+    let active = true;
+    fetch(API_BASE + '/api/admin/session', {
+      headers: { Authorization: 'Bearer ' + storedToken }, cache: 'no-store'
+    }).then(async response => {
+      if (!response.ok) return;
+      const data = await response.json();
+      if (active && storedToken === localStorage.getItem('adminToken')) {
+        setToken(storedToken);
+        setAdmin(data.admin);
+      }
+    }).catch(() => {}).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const login = async (username: string, password: string) => {

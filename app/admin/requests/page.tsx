@@ -16,6 +16,10 @@ interface RequestItem {
   bloodGroup: string;
   unitsRequired: number;
   hospitalName: string;
+  wardNumber?: string;
+  hospitalUnit?: string;
+  disease?: string;
+  transportAvailability?: 'available' | 'not_available' | '';
   city: string;
   area?: string;
   urgency: string;
@@ -105,7 +109,7 @@ function DeleteModal({ name, onConfirm, onCancel }: { name: string; onConfirm: (
         </p>
         <div className="mt-6 flex gap-3">
           <button onClick={onCancel} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">Cancel</button>
-          <button onClick={onConfirm} className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white hover:bg-red-700 transition">Delete</button>
+          <button onClick={onConfirm} className="flex-1 min-w-0 wrap-anywhere rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white hover:bg-red-700 transition">Delete</button>
         </div>
       </div>
     </div>
@@ -150,7 +154,7 @@ function AssignModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col max-h-[90dvh] overflow-y-auto">
 
         {/* header */}
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5">
@@ -162,7 +166,7 @@ function AssignModal({
               {' '}· {request.unitsRequired} unit{request.unitsRequired > 1 ? 's' : ''}
             </p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+          <button aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -171,7 +175,7 @@ function AssignModal({
 
         {/* filters */}
         <div className="border-b border-slate-100 px-6 py-4 space-y-3">
-          <div className="flex gap-3">
+          <div className="flex flex-col min-[450px]:flex-row gap-2">
             <div className="relative flex-1">
               <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
@@ -188,7 +192,7 @@ function AssignModal({
         </div>
 
         {/* donor list */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-50 px-3 py-2">
+        <div className="flex-1 min-h-32 overflow-y-auto divide-y divide-slate-50 px-3 py-2">
           {sorted.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="text-3xl mb-2">🔍</div>
@@ -200,7 +204,7 @@ function AssignModal({
             const isSelected = selected === d._id;
             return (
               <button key={d._id} type="button" onClick={() => setSelected(d._id)}
-                className={`w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-left transition-all ${
+                className={`w-full flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-4 rounded-xl px-2 sm:px-4 py-3.5 text-left transition-all ${
                   isSelected ? 'bg-red-50 ring-2 ring-red-500 ring-inset' : 'hover:bg-slate-50'
                 }`}>
                 {/* selection circle */}
@@ -211,7 +215,7 @@ function AssignModal({
                 </div>
 
                 {/* avatar */}
-                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-black text-white ${
+                <div className={`hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-black text-white ${
                   avail ? 'bg-gradient-to-br from-red-500 to-red-700' : 'bg-gradient-to-br from-slate-400 to-slate-500'
                 }`}>
                   {d.fullName.charAt(0)}
@@ -242,10 +246,10 @@ function AssignModal({
         </div>
 
         {/* footer */}
-        <div className="border-t border-slate-100 px-6 py-4 flex items-center gap-3">
+        <div className="border-t border-slate-100 px-3 sm:px-6 py-4 flex items-center gap-2">
           <button onClick={onClose} className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">Cancel</button>
           <button onClick={handleAssign} disabled={!selected || assigning}
-            className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white hover:bg-red-700 transition disabled:opacity-50">
+            className="flex-1 min-w-0 wrap-anywhere rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white hover:bg-red-700 transition disabled:opacity-50">
             {assigning ? 'Assigning…' : selected ? `Assign ${donors.find(d => d._id === selected)?.fullName}` : 'Select a donor first'}
           </button>
         </div>
@@ -258,7 +262,8 @@ function AssignModal({
    Main page
    ═══════════════════════════════════════════ */
 export default function AdminRequestsPage() {
-  const { token } = useAdminAuth();
+  const { token, admin } = useAdminAuth();
+  const canAssign = admin?.owner || admin?.permissions.includes('donors');
   const [requests, setRequests]   = useState<RequestItem[]>([]);
   const [donors,   setDonors]     = useState<Donor[]>([]);
   const [loading,  setLoading]    = useState(true);
@@ -290,12 +295,12 @@ export default function AdminRequestsPage() {
     try {
       const [rRes, dRes] = await Promise.all([
         fetch(`${API_BASE}/api/admin/requests?status=pending`, { headers }),
-        fetch(`${API_BASE}/api/admin/donors`, { headers }),
+        canAssign ? fetch(API_BASE + "/api/admin/donors", { headers }) : null,
       ]);
       const rData = await rRes.json();
-      const dData = await dRes.json();
+      const dData = await dRes?.json();
       setRequests(rData.requests || []);
-      setDonors(dData.donors || []);
+      setDonors(dData?.donors || []);
     } catch { /* ignore */ }
     finally { setLoading(false); }
   };
@@ -365,7 +370,7 @@ export default function AdminRequestsPage() {
       {/* header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900">Blood Requests</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight text-stone-900">Blood Requests</h2>
           <p className="mt-1 text-slate-500">
             {loading ? 'Loading…' : `${filtered.length} pending request${filtered.length !== 1 ? 's' : ''}`}
           </p>
@@ -383,7 +388,7 @@ export default function AdminRequestsPage() {
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100 transition" />
           </div>
           <input value={cityFilter} onChange={e => setCityFilter(e.target.value)} placeholder="City…"
-            className="w-36 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100 transition" />
+            className="w-full sm:w-36 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100 transition" />
           {hasFilters && (
             <button onClick={() => { setSearch(''); setBloodFilter(''); setCityFilter(''); setUrgencyFilter(''); }}
               className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 transition whitespace-nowrap">
@@ -424,7 +429,7 @@ export default function AdminRequestsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
+            <table className="record-table w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100">
                   {['Recipient', 'QIMS ID', 'Age / Gender', 'Department', 'Contact', 'Blood Group', 'Units', 'City', 'Urgency', 'Received', 'Actions'].map(h => (
@@ -437,49 +442,53 @@ export default function AdminRequestsPage() {
                   <tr key={req._id} className="hover:bg-slate-50/70 transition-colors group">
 
                     {/* recipient */}
-                    <td className="px-4 py-4">
+                    <td data-label="Recipient" className="px-4 py-4">
                       <p className="font-semibold text-slate-900 leading-tight">{req.recipientName}</p>
+                      <p className="text-xs text-slate-500">Hospital: {req.hospitalName || '—'}</p>
+                      <p className="text-xs text-slate-500">Ward: {req.wardNumber || '—'} · Unit: {req.hospitalUnit || '—'}</p>
+                      <p className="text-xs text-slate-500">Disease: {req.disease || '—'}</p>
+                      <p className="text-xs text-slate-500">Transport: {req.transportAvailability === 'available' ? 'Available' : req.transportAvailability === 'not_available' ? 'Not available' : '—'}</p>
                     </td>
 
                     {/* QIMS ID */}
-                    <td className="px-4 py-4">
+                    <td data-label="QIMS ID" className="px-4 py-4">
                       {req.qimsId
                         ? <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-mono font-semibold text-slate-600">{req.qimsId}</span>
                         : <span className="text-slate-300">—</span>}
                     </td>
 
                     {/* age / gender */}
-                    <td className="px-4 py-4">
-                      <p className="font-medium text-slate-800">{req.age ?? '—'} yrs</p>
+                    <td data-label="Age / Gender" className="px-4 py-4">
+                      <p className="font-medium text-slate-800">{req.age == null ? '—' : req.age + ' yrs'}</p>
                       <p className="text-xs capitalize text-slate-400">{req.gender ?? '—'}</p>
                     </td>
 
                     {/* department */}
-                    <td className="px-4 py-4 text-slate-600 text-xs max-w-[120px]">
+                    <td data-label="Department" className="px-4 py-4 text-slate-600 text-xs max-w-[120px]">
                       <span className="line-clamp-2">{req.department || '—'}</span>
                     </td>
 
                     {/* contact */}
-                    <td className="px-4 py-4 text-slate-600 whitespace-nowrap">{req.contactNumber}</td>
+                    <td data-label="Contact" className="px-4 py-4 text-slate-600 whitespace-nowrap">{req.contactNumber}</td>
 
                     {/* blood group */}
-                    <td className="px-4 py-4">
+                    <td data-label="Blood Group" className="px-4 py-4">
                       <span className={`inline-block rounded-lg border px-2.5 py-1 text-sm font-black ${BG_COLORS[req.bloodGroup] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                         {req.bloodGroup}
                       </span>
                     </td>
 
                     {/* units */}
-                    <td className="px-4 py-4 font-semibold text-slate-700 text-center">{req.unitsRequired}</td>
+                    <td data-label="Units" className="px-4 py-4 font-semibold text-slate-700 text-center">{req.unitsRequired}</td>
 
                     {/* city */}
-                    <td className="px-4 py-4">
+                    <td data-label="City" className="px-4 py-4">
                       <p className="font-medium text-slate-800">{req.city}</p>
-                      {req.area && <p className="text-xs text-slate-400">{req.area}</p>}
+                      {req.area && req.area !== req.city && <p className="text-xs text-slate-400">{req.area}</p>}
                     </td>
 
                     {/* urgency */}
-                    <td className="px-4 py-4">
+                    <td data-label="Urgency" className="px-4 py-4">
                       <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${URGENCY_STYLE[req.urgency] ?? 'bg-slate-50 text-slate-500 border-slate-200'}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${URGENCY_DOT[req.urgency] ?? 'bg-slate-400'}`} />
                         {req.urgency}
@@ -487,12 +496,14 @@ export default function AdminRequestsPage() {
                     </td>
 
                     {/* received */}
-                    <td className="px-4 py-4 text-xs text-slate-400 whitespace-nowrap">{timeAgo(req.createdAt)}</td>
+                    <td data-label="Received" className="px-4 py-4 text-xs text-slate-400 whitespace-nowrap">{timeAgo(req.createdAt)}</td>
 
                     {/* actions */}
-                    <td className="px-4 py-4">
+                    <td data-label="Actions" className="px-4 py-4">
                       <div className="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
                         <button
+                          disabled={!canAssign}
+                          title={canAssign ? 'Assign donor' : 'Requires Donors access'}
                           onClick={() => setAssignTarget(req)}
                           className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700 transition shadow-sm whitespace-nowrap"
                         >

@@ -127,7 +127,7 @@ function Card({ icon, title, subtitle, children }: {
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       {/* card header */}
       <div className="flex items-center gap-4 border-b border-slate-100 bg-slate-50/60 px-7 py-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm shadow-red-200">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-sm shadow-red-200">
           {icon}
         </div>
         <div>
@@ -220,7 +220,7 @@ export default function AdminSettingsPage() {
       {/* ── Page title + account badge ── */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900">Settings</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight text-stone-900">Settings</h2>
           <p className="mt-1 text-slate-500">Manage your admin account credentials.</p>
         </div>
 
@@ -280,7 +280,7 @@ export default function AdminSettingsPage() {
             <div className="mt-auto pt-2">
               <button
                 type="submit" disabled={unSaving}
-                className="w-full rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-200 transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
+                className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-200 transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
               >
                 {unSaving ? 'Updating…' : 'Update Username'}
               </button>
@@ -340,7 +340,7 @@ export default function AdminSettingsPage() {
             <div className="mt-auto pt-2">
               <button
                 type="submit" disabled={pwSaving}
-                className="w-full rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-200 transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
+                className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-200 transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
               >
                 {pwSaving ? 'Changing…' : 'Change Password'}
               </button>

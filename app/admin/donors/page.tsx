@@ -9,6 +9,9 @@ interface Donor {
   _id: string;
   fullName: string;
   qimsId?: string;
+  donorType?: string;
+  year?: string;
+  source?: string;
   department?: string;
   phone: string;
   email: string;
@@ -107,7 +110,7 @@ function DeleteModal({ name, onConfirm, onCancel }: { name: string; onConfirm: (
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white hover:bg-red-700 transition"
+            className="flex-1 rounded-full bg-primary py-2.5 text-sm font-bold text-white hover:bg-red-700 transition"
           >
             Yes, Delete
           </button>
@@ -196,7 +199,7 @@ export default function AdminDonorsPage() {
       {/* ── header ── */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900">Donors</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight text-stone-900">Donors</h2>
           <p className="mt-1 text-slate-500">
             {loading ? 'Loading…' : `${filtered.length} of ${donors.length} donors`}
           </p>
@@ -280,10 +283,10 @@ export default function AdminDonorsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
+            <table className="record-table w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100">
-                  {['Donor', 'QIMS ID', 'Department', 'Blood Group', 'City / Area', 'Age', 'Gender', 'Last Donation', 'Status', 'Action'].map(h => (
+                  {['Donor', 'QIMS ID', 'Department / Year', 'Type / Source', 'Blood Group', 'City / Area', 'Age', 'Gender', 'Last Donation', 'Status', 'Action'].map(h => (
                     <th key={h} className="px-5 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap">
                       {h}
                     </th>
@@ -299,14 +302,14 @@ export default function AdminDonorsPage() {
                     <tr key={donor._id} className="hover:bg-slate-50/70 transition-colors group">
 
                       {/* name + email */}
-                      <td className="px-5 py-4">
+                      <td data-label="Donor" className="px-5 py-4">
                         <p className="font-semibold text-slate-900 leading-tight">{donor.fullName}</p>
                         <p className="text-xs text-slate-400 mt-0.5">{donor.email}</p>
                         <p className="text-xs text-slate-400">{donor.phone}</p>
                       </td>
 
                       {/* QIMS ID */}
-                      <td className="px-5 py-4">
+                      <td data-label="QIMS ID" className="px-5 py-4">
                         {donor.qimsId ? (
                           <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-mono font-semibold text-slate-700 border border-slate-200">
                             {donor.qimsId}
@@ -317,7 +320,7 @@ export default function AdminDonorsPage() {
                       </td>
 
                       {/* Department */}
-                      <td className="px-5 py-4">
+                      <td data-label="Department / Year" className="px-5 py-4">
                         {donor.department ? (
                           <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-100 whitespace-nowrap">
                             {donor.department}
@@ -325,29 +328,31 @@ export default function AdminDonorsPage() {
                         ) : (
                           <span className="text-xs text-slate-300">—</span>
                         )}
+                        <p className="text-xs text-slate-600">{donor.year}</p>
                       </td>
+                      <td data-label="Type / Source" className="px-5 py-4">{donor.donorType || '—'}<p className="text-xs">{donor.source}</p></td>
 
                       {/* blood group */}
-                      <td className="px-5 py-4">
+                      <td data-label="Blood Group" className="px-5 py-4">
                         <span className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-sm font-black ${bgClass}`}>
                           {donor.bloodGroup}
                         </span>
                       </td>
 
                       {/* city / area */}
-                      <td className="px-5 py-4">
+                      <td data-label="City / Area" className="px-5 py-4">
                         <p className="font-medium text-slate-800">{donor.city}</p>
                         <p className="text-xs text-slate-400">{donor.area}</p>
                       </td>
 
                       {/* age */}
-                      <td className="px-5 py-4 font-semibold text-slate-700">{donor.age} yrs</td>
+                      <td data-label="Age" className="px-5 py-4 font-semibold text-slate-700">{donor.age} yrs</td>
 
                       {/* gender */}
-                      <td className="px-5 py-4 capitalize text-slate-600">{donor.gender}</td>
+                      <td data-label="Gender" className="px-5 py-4 capitalize text-slate-600">{donor.gender}</td>
 
                       {/* last donation */}
-                      <td className="px-5 py-4">
+                      <td data-label="Last Donation" className="px-5 py-4">
                         <p className="text-slate-700">{formatDate(donor.lastDonationDate)}</p>
                         {days !== null && (
                           <p className={`text-xs mt-0.5 ${days < 90 ? 'text-amber-500' : 'text-green-600'}`}>
@@ -360,7 +365,7 @@ export default function AdminDonorsPage() {
                       </td>
 
                       {/* status */}
-                      <td className="px-5 py-4">
+                      <td data-label="Status" className="px-5 py-4">
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${status.color}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
                           {status.label}
@@ -368,10 +373,10 @@ export default function AdminDonorsPage() {
                       </td>
 
                       {/* action */}
-                      <td className="px-5 py-4">
+                      <td data-label="Action" className="px-5 py-4">
                         <button
                           onClick={() => setDeleteTarget(donor)}
-                          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 opacity-0 group-hover:opacity-100 hover:bg-red-50 transition-all"
+                          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 opacity-100 hover:bg-red-50 transition-all"
                         >
                           Delete
                         </button>

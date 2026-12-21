@@ -4,10 +4,17 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AdminRoute } from '@/lib/AdminRoute';
 import { useAdminAuth } from '@/lib/adminAuthContext';
-import { Button } from '@/components/ui/button';
-import { BrandMark } from '@/components/BrandMark';
+import { useState } from 'react';
+import { SocietyLogo } from '@/components/PublicForm';
+import { LayoutDashboard, Droplet, HeartPulse, History, CalendarDays, BookOpen, HandHeart, Users, Settings, ShieldCheck, Menu, X, LogOut, type LucideIcon } from 'lucide-react';
 
-const navSections = [
+const icons: Record<string, LucideIcon> = {
+  overview: LayoutDashboard, donors: Droplet, requests: HeartPulse, history: History,
+  events: CalendarDays, stories: BookOpen, volunteers: HandHeart, team: Users,
+  accounts: ShieldCheck, settings: Settings,
+};
+
+const sections = [
   {
     title: 'Dashboard',
     items: [
@@ -34,126 +41,82 @@ const navSections = [
   {
     title: 'System',
     items: [
+      { href: '/admin/accounts', label: 'Portal Access' },
       { href: '/admin/settings', label: 'Settings' },
     ],
   },
 ];
 
-const navItems = navSections.flatMap((section) => section.items);
 
-function NavLink({
-  href,
-  label,
-  active,
-  variant = 'sidebar',
-}: {
-  href: string;
-  label: string;
-  active: boolean;
-  variant?: 'sidebar' | 'mobile';
-}) {
-  if (variant === 'mobile') {
-    return (
-      <Link
-        href={href}
-        className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-          active
-            ? 'bg-red-600 text-white'
-            : 'bg-slate-100 text-slate-600 hover:bg-red-600/10 hover:text-red-700'
-        }`}
-      >
-        {label}
-      </Link>
-    );
-  }
-
-  return (
-    <Link
-      href={href}
-      className={`block rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
-        active
-          ? 'bg-red-600 text-white shadow-sm'
-          : 'text-gray-300 hover:bg-red-600/20 hover:text-white'
-      }`}
-    >
-      {label}
-    </Link>
-  );
-}
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { admin, logout } = useAdminAuth();
+  const navSections = sections.map(section => ({
+    ...section,
+    items: section.items.filter(({ href }) =>
+      admin?.owner || href === '/admin/settings' ||
+      (href !== '/admin/accounts' && admin?.permissions.includes(href.split('/')[2])))
+  })).filter(section => section.items.length);
+  const navItems = navSections.flatMap(section => section.items);
+  const allowed = navItems.some(item => item.href === pathname);
+
+  const [open, setOpen] = useState(false);
+  const navigation = (
+    <nav aria-label="Portal sections" className="space-y-5">
+      {navSections.map(section => (
+        <div key={section.title}>
+          <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-stone-500">{section.title}</p>
+          {section.items.map(({ href, label }) => {
+            const Icon = icons[href.split('/')[2]];
+            return <Link key={href} href={href} onClick={() => setOpen(false)}
+              aria-current={pathname === href ? 'page' : undefined}
+              className="flex items-center gap-3 px-3 min-h-11 rounded-xl text-sm font-medium text-stone-700 hover:bg-stone-50 aria-[current=page]:bg-rose-50 aria-[current=page]:text-primary aria-[current=page]:font-bold">
+              <Icon size={18} strokeWidth={1.8} />{label}
+            </Link>;
+          })}
+        </div>
+      ))}
+    </nav>
+  );
 
   return (
     <AdminRoute>
-      <div className="min-h-screen bg-neutral-100 text-slate-900">
-        <div className="flex min-h-screen">
-          <aside className="hidden w-72 flex-col border-r border-red-900/20 bg-black p-6 text-white md:flex">
-            <div className="flex flex-col items-center">
-              <BrandMark compact />
-              <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gray-400">Admin Central</p>
+      <div className="min-h-dvh bg-[#faf8f7] text-[#211e27]">
+        <header className="sticky top-0 z-40 bg-white border-b">
+          <div className="flex h-17 items-center justify-between gap-3 px-3 sm:px-6">
+            <div className="flex items-center gap-4">
+              <SocietyLogo />
+              <span className="hidden sm:block border-l pl-4 text-sm font-semibold text-stone-500">Staff portal</span>
             </div>
-
-            <nav className="mt-10 space-y-8">
-              {navSections.map((section) => (
-                <div key={section.title}>
-                  <p className="mb-2 px-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-gray-500">
-                    {section.title}
-                  </p>
-                  <div className="space-y-1">
-                    {section.items.map((item) => (
-                      <NavLink
-                        key={item.href}
-                        href={item.href}
-                        label={item.label}
-                        active={pathname === item.href}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </nav>
-
-            <div className="mt-auto space-y-4 pt-8">
-              <p className="text-xs text-gray-400">Signed in as {admin?.username}</p>
-              <Button onClick={logout} className="w-full bg-red-600 hover:bg-red-700 text-white">
-                Logout
-              </Button>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <span className="hidden sm:inline text-sm font-semibold truncate max-w-48">{admin?.username}</span>
+              <button onClick={logout} className="flex min-h-11 items-center gap-2 px-3 text-sm font-semibold rounded-full text-primary hover:bg-rose-50">
+                <LogOut size={17} />Logout
+              </button>
+              <button className="lg:hidden size-11 grid place-items-center rounded-full bg-stone-100" aria-label="Portal menu"
+                aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
             </div>
-          </aside>
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header className="border-b border-slate-200 bg-white px-4 py-4 text-slate-900 sm:px-6">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-red-500">Admin Console</p>
-                  <h1 className="text-2xl font-black">QBDS</h1>
-                </div>
-                <Button
-                  onClick={logout}
-                  className="md:hidden bg-red-600 hover:bg-red-700 text-white h-9 px-4 text-sm"
-                >
-                  Logout
-                </Button>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2 md:hidden">
-                {navItems.map((item) => (
-                  <NavLink
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    active={pathname === item.href}
-                    variant="mobile"
-                  />
-                ))}
-              </div>
-            </header>
-
-            <main className="flex-1 bg-neutral-100 px-4 py-6 text-slate-900 sm:px-6 sm:py-8">
-              {children}
-            </main>
           </div>
+          {open && <div className="absolute inset-x-0 top-full bg-white border-t p-5 max-h-[calc(100dvh-4.25rem)] overflow-y-auto shadow-xl lg:hidden">
+            <p className="text-sm mb-4 px-3 break-all">Signed in as {admin?.username}</p>
+            {navigation}
+          </div>}
+        </header>
+        <div className="flex">
+          <aside className="hidden lg:block sticky top-17 h-[calc(100dvh-4.25rem)] w-60 shrink-0 overflow-y-auto border-r bg-white px-4 py-6">
+            {navigation}
+          </aside>
+          <main className="portal mx-auto w-full max-w-[1500px] min-w-0 px-4 py-6 sm:px-7 lg:py-9">
+              {allowed ? children : (
+                <div className="rounded-xl bg-white p-6">
+                  <h1 className="text-xl font-bold">Your portal</h1>
+                  {pathname !== '/admin' && <p>You don’t have access to this section.</p>}
+                  {navItems.length === 1 && <p>No management access assigned. Contact your administrator.</p>}
+                  <Link className="text-red-700 underline" href={navItems[0].href}>Open {navItems[0].label}</Link>
+                </div>
+              )}
+          </main>
         </div>
       </div>
     </AdminRoute>

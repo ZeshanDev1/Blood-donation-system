@@ -152,12 +152,12 @@ export default function AdminEventsPage() {
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
 
           {/* Header bar */}
-          <div className="flex items-center justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-red-600 to-rose-500 px-8 py-5">
+          <div className="flex items-center justify-between gap-4 border-b border-slate-100 bg-[#fff5f4] px-4 sm:px-8 py-5">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-white">
+              <h2 className="text-2xl font-bold tracking-tight text-stone-900">
                 {editingId ? 'Edit Event' : 'Create New Event'}
               </h2>
-              <p className="mt-0.5 text-sm text-red-100">
+              <p className="mt-0.5 text-sm text-stone-600">
                 {editingId ? 'Update the fields below and save your changes.' : 'Fill in the details to publish a new donation event.'}
               </p>
             </div>
@@ -165,7 +165,7 @@ export default function AdminEventsPage() {
               <button
                 type="button"
                 onClick={resetForm}
-                className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/25"
+                className="flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-primary backdrop-blur-sm transition hover:bg-white/25"
               >
                 <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -175,13 +175,13 @@ export default function AdminEventsPage() {
             )}
           </div>
 
-          <div className="grid gap-0 lg:grid-cols-[1fr_340px]">
+          <div className="grid gap-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]">
 
             {/* Left column — text fields */}
-            <div className="space-y-6 p-8">
+            <div className="space-y-6 p-4 sm:p-8">
 
               {/* Step indicator row */}
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+              <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-400">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] text-white">1</span>
                 Event Details
                 <svg className="h-3 w-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -286,7 +286,7 @@ export default function AdminEventsPage() {
             </div>
 
             {/* Right column — image upload */}
-            <div className="flex flex-col gap-6 border-l border-slate-100 bg-slate-50/60 p-8">
+            <div className="flex flex-col gap-6 border-l border-slate-100 bg-slate-50/60 p-4 sm:p-8">
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
                   <svg className="h-4 w-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -312,7 +312,7 @@ export default function AdminEventsPage() {
                   {imagePreviewUrl ? (
                     <>
                       <img src={imagePreviewUrl} alt="Preview" className="h-full w-full object-cover" />
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 opacity-0 transition hover:opacity-100">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 opacity-100 pointer-fine:opacity-0 transition hover:opacity-100">
                         <svg className="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                         </svg>
@@ -386,7 +386,7 @@ export default function AdminEventsPage() {
           </div>
 
           {/* Footer actions */}
-          <div className="flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/80 px-8 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/80 px-4 sm:px-8 py-4">
             <p className="text-xs text-slate-400">
               {editingId ? 'Changes will update the event immediately.' : 'Event will be published to the public homepage.'}
             </p>
@@ -403,7 +403,7 @@ export default function AdminEventsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="relative flex items-center gap-2 overflow-hidden rounded-xl bg-red-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
+                className="relative flex items-center gap-2 overflow-hidden rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
               >
                 {saving ? (
                   <>
@@ -439,7 +439,7 @@ export default function AdminEventsPage() {
         <div className="mb-5 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold text-slate-900">Published Events</h3>
-            <p className="text-sm text-slate-500">Pulled from MongoDB · shown on the public homepage</p>
+            <p className="text-sm text-slate-500">Visible on the homepage</p>
           </div>
           <div className="flex items-center gap-2">
             {loading && (
@@ -516,7 +516,7 @@ export default function AdminEventsPage() {
                   <button
                     type="button"
                     onClick={() => handleEdit(event)}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.97]"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.97]"
                   >
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />

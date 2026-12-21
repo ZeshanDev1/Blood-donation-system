@@ -1,5 +1,6 @@
 'use client';
 
+import { TeamYearFilter } from '@/components/TeamYearFilter';
 import { useState, useEffect, useRef } from 'react';
 import { useAdminAuth } from '@/lib/adminAuthContext';
 import { API_BASE, imageSrc } from '@/lib/api';
@@ -9,17 +10,21 @@ import { Input } from '@/components/ui/input';
 interface TeamMember {
   _id: string;
   name: string;
+  year?: string;
+  category?: string;
   title: string;
   bio: string;
   imageUrl: string;
 }
 
-const EMPTY_FORM = { name: '', title: '', bio: '' };
+const EMPTY_FORM = { year: '', name: '', category: '', title: '', bio: '' };
 
 export default function AdminTeamPage() {
   const { token } = useAdminAuth();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [year, setYear] = useState('');
+  const visibleMembers = members.filter(m => !year || m.year === year);
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
@@ -53,7 +58,7 @@ export default function AdminTeamPage() {
 
   const openAdd = () => {
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, year });
     setSelectedFile(null);
     setPreviewUrl('');
     setExistingImageUrl('');
@@ -63,7 +68,7 @@ export default function AdminTeamPage() {
 
   const openEdit = (m: TeamMember) => {
     setEditingId(m._id);
-    setForm({ name: m.name, title: m.title, bio: m.bio });
+    setForm({ year: m.year || '', name: m.name, category: m.category || '', title: m.title, bio: m.bio || '' });
     setSelectedFile(null);
     setPreviewUrl('');
     setExistingImageUrl(m.imageUrl);
@@ -117,8 +122,13 @@ export default function AdminTeamPage() {
     try {
       const body = new FormData();
       body.append('name', form.name);
+      body.append('year', form.year);
+      const original = members.find(m => m._id === editingId);
+      if (!original || form.category !== (original.category || '')) {
+        body.append('category', form.category.trim());
+      }
       body.append('title', form.title);
-      body.append('bio', form.bio);
+      if (!original || form.bio !== (original.bio || '')) body.append('bio', form.bio);
       if (selectedFile) body.append('image', selectedFile);
 
       const url = editingId
@@ -129,6 +139,7 @@ export default function AdminTeamPage() {
       const res = await fetch(url, { method, headers: authHeaders, body });
       if (!res.ok) throw new Error('Failed to save');
       await fetchMembers();
+      if (year) setYear(form.year);
       cancelForm();
     } catch {
       setError('Failed to save. Please try again.');
@@ -145,6 +156,7 @@ export default function AdminTeamPage() {
         method: 'DELETE',
         headers: authHeaders,
       });
+      if (visibleMembers.length === 1) setYear('');
       setMembers((prev) => prev.filter((m) => m._id !== id));
     } catch {
       alert('Failed to delete. Please try again.');
@@ -158,13 +170,13 @@ export default function AdminTeamPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-black text-slate-900">Team Management</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight text-stone-900">Team Management</h2>
           <p className="mt-1 text-slate-500">Add and manage team members shown on the public site.</p>
         </div>
         {!showForm && (
-          <Button onClick={openAdd} className="bg-red-600 hover:bg-red-700 text-white">
+          <Button onClick={openAdd} className="bg-primary hover:bg-red-700 text-white rounded-full">
             + Add Member
           </Button>
         )}
@@ -231,6 +243,15 @@ export default function AdminTeamPage() {
               )}
             </div>
 
+            <label className="block text-sm font-semibold text-slate-700">Team year (optional)
+              <Input name="year" inputMode="numeric" pattern="[1-9][0-9]{3}" maxLength={4} placeholder="2025" value={form.year} onChange={handleChange} />
+            </label>
+            <label className="block text-sm font-semibold text-slate-700">Team category {editingId ? '' : '*'}
+              <Input name="category" list="categories" required={!editingId} pattern=".*\S.*" value={form.category} onChange={handleChange} placeholder="Choose or enter a team" />
+              <datalist id="categories">
+                {Array.from(new Set(['Social Media', 'Data Management', ...members.map(m => m.category || 'General')])).map(c => <option key={c} value={c} />)}
+              </datalist>
+            </label>
             {/* Name & Title */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -269,7 +290,7 @@ export default function AdminTeamPage() {
             </div>
 
             <div className="flex gap-3 pt-1">
-              <Button type="submit" disabled={saving} className="bg-red-600 hover:bg-red-700 text-white">
+              <Button type="submit" disabled={saving} className="bg-primary hover:bg-red-700 text-white rounded-full">
                 {saving ? 'Saving…' : editingId ? 'Save Changes' : 'Add Member'}
               </Button>
               <Button type="button" variant="outline" onClick={cancelForm} disabled={saving}>
@@ -280,7 +301,7 @@ export default function AdminTeamPage() {
         </div>
       )}
 
-      {/* Member List */}
+      <TeamYearFilter members={members} value={year} onChange={setYear} />
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16 text-slate-400 text-sm">
@@ -294,7 +315,7 @@ export default function AdminTeamPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
+          <table className="record-table w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50">
                 <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Member</th>
@@ -304,9 +325,9 @@ export default function AdminTeamPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {members.map((m) => (
+              {visibleMembers.map((m) => (
                 <tr key={m._id} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-6 py-4">
+                  <td data-label="Member" className="px-6 py-4">
                     <div className="flex items-center gap-3">
                       {m.imageUrl ? (
                         <img
@@ -322,11 +343,11 @@ export default function AdminTeamPage() {
                       <span className="font-semibold text-slate-900">{m.name}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-slate-600">{m.title}</td>
-                  <td className="px-6 py-4 text-slate-500 hidden md:table-cell max-w-xs">
+                  <td data-label="Title / Team" className="px-6 py-4 text-slate-600">{m.title}<p className="text-xs">{m.category || 'General'} {m.year}</p></td>
+                  <td data-label="Bio" className="px-6 py-4 text-slate-500 hidden md:table-cell max-w-xs">
                     <span className="line-clamp-2">{m.bio || '—'}</span>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td data-label="Actions" className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => openEdit(m)}

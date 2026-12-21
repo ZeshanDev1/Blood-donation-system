@@ -48,39 +48,39 @@
 }
 
 :root {
-  --background: #000000;
-  --foreground: #f5f5f5;
-  --card: #111111;
-  --card-foreground: #f5f5f5;
-  --popover: #111111;
-  --popover-foreground: #f5f5f5;
-  --primary: #dc2626;
+  --background: #ffffff;
+  --foreground: #211e27;
+  --card: #ffffff;
+  --card-foreground: #211e27;
+  --popover: #ffffff;
+  --popover-foreground: #211e27;
+  --primary: #c91839;
   --primary-foreground: #ffffff;
-  --secondary: #1f1f1f;
-  --secondary-foreground: #f5f5f5;
-  --muted: #2a2a2a;
-  --muted-foreground: #888888;
-  --accent: #dc2626;
+  --secondary: #fff5f4;
+  --secondary-foreground: #211e27;
+  --muted: #f8f6f6;
+  --muted-foreground: #69636a;
+  --accent: #c91839;
   --accent-foreground: #ffffff;
-  --destructive: #dc2626;
+  --destructive: #c91839;
   --destructive-foreground: #ffffff;
-  --border: #2a2a2a;
-  --input: #1f1f1f;
-  --ring: #dc2626;
-  --chart-1: #dc2626;
+  --border: #e8e4e5;
+  --input: #ded9da;
+  --ring: #c91839;
+  --chart-1: #c91839;
   --chart-2: #ef4444;
   --chart-3: #f87171;
   --chart-4: #fca5a5;
   --chart-5: #fecaca;
   --radius: 0.75rem;
   --sidebar: #0a0a0a;
-  --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: #dc2626;
+  --sidebar-foreground: #211e27;
+  --sidebar-primary: #c91839;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2a2a2a;
-  --sidebar-accent-foreground: #f5f5f5;
-  --sidebar-border: #1f1f1f;
-  --sidebar-ring: #dc2626;
+  --sidebar-accent: #e8e4e5;
+  --sidebar-accent-foreground: #211e27;
+  --sidebar-border: #ded9da;
+  --sidebar-ring: #c91839;
 }
 
 .dark {
@@ -787,5 +787,110 @@
 
   .group:hover .team-avatar-float {
     animation: avatarFloat 3s ease-in-out infinite;
+  }
+}
+
+
+.public-form :is(input:not([type=checkbox]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  height: 3rem;
+  border: 1px solid var(--input);
+  background-color: white;
+  border-radius: .8rem;
+  padding-inline: .85rem;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.public-form input::placeholder { color: #807980; }
+.public-form :is(input, select, textarea):focus {
+  outline: 3px solid #c918391a;
+  border-color: var(--primary);
+}
+.public-form label { font-size: .875rem; font-weight: 600; }
+.public-form label > :is(input, select) { display: block; margin-top: .45rem; }
+.form-heading { font-size: 1.125rem; font-weight: 750; letter-spacing: -.025em; }
+.form-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); }
+@media (min-width: 640px) {
+  .form-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+
+.portal {
+  --color-slate-50: #faf9f9;
+  --color-slate-100: #f4f2f2;
+  --color-slate-200: #e9e4e5;
+  --color-slate-400: #736e74;
+  --color-slate-500: #666068;
+  --color-slate-600: #554f57;
+  --color-slate-900: #211e27;
+  --color-red-600: var(--primary);
+}
+.portal :is(input:not([type=checkbox],[type=file],[type=radio]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: .8rem;
+}
+.portal :is(input, select, textarea):focus-visible {
+  outline: 3px solid #c918391a;
+  border-color: var(--primary);
+}
+.portal button { cursor: pointer; }
+.portal button:disabled { cursor: not-allowed; }
+.portal :is(h1,h2,p) { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .portal :is(input,select,textarea) { font-size: 16px; }
+  .portal .record-table td.truncate { white-space: normal; overflow: visible; }
+  .portal .record-table, .portal .record-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .record-table thead { position: absolute; clip-path: inset(50%); white-space: nowrap; width: 1px; height: 1px; overflow: hidden; }
+  .record-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    padding: 1rem;
+    gap: 1rem;
+    text-align: left;
+  }
+  .record-table tbody tr + tr { border-top: 5px solid #f7f4f4; }
+  .record-table tbody td {
+    display: block;
+    white-space: normal;
+    text-align: left;
+    padding: 0;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .record-table td::before {
+    display: block;
+    content: attr(data-label);
+    font-size: .72rem;
+    font-weight: 600;
+    margin-bottom: .25rem;
+    letter-spacing: .02em;
+    color: #6d676d;
+  }
+  .record-table td:is(:first-child,:last-child,[data-label="Contact"],[data-label="Skills"]) {
+    grid-column: 1 / -1;
+  }
+  .record-table td:last-child > div { justify-content: flex-start; flex-wrap: wrap; }
+  .record-table td button { min-height: 44px; }
+  .record-table td .truncate { white-space: normal; }
+  .portal .record-table td :is(a,button) { overflow-wrap: anywhere; }
+  .portal .record-table td > div { min-width: 0; }
+  .portal .record-table td > div > div { min-width: 0; }
+  .record-table td .whitespace-nowrap { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .homepage-opening {
+    animation: write-opening 2.6s ease-in-out both;
+  }
+  @keyframes write-opening {
+    from { clip-path: inset(-10% 0 -10% 100%); }
+    to { clip-path: inset(-10% 0 -10% 0); }
   }
 }

@@ -54,14 +54,14 @@ function useCounter(target: number, duration = 900) {
 /* ─────────── stat card ─────────── */
 function StatCard({
   label, value, icon, accent, sub,
-}: { label: string; value: number; icon: string; accent: string; sub?: string }) {
+}: { label: string; value: number; icon?: string; accent: string; sub?: string }) {
   const display = useCounter(value);
   return (
-    <div className={`relative overflow-hidden rounded-2xl border bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${accent}`}>
+    <div className={`relative overflow-hidden rounded-2xl border bg-white p-4 sm:p-6 shadow-sm ${accent}`}>
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{label}</p>
-          <p className="mt-3 text-4xl font-black text-slate-900">{display.toLocaleString()}</p>
+          <p className="text-sm font-semibold text-stone-600">{label}</p>
+          <p className="mt-3 text-4xl font-bold tracking-tight text-primary">{display.toLocaleString()}</p>
           {sub && <p className="mt-1 text-xs text-slate-400">{sub}</p>}
         </div>
         <div className="text-3xl opacity-80">{icon}</div>
@@ -118,6 +118,7 @@ export default function AdminOverviewPage() {
     bloodGroupCounts: [],
   });
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const headers = useMemo(() => ({
     'Content-Type': 'application/json',
@@ -126,13 +127,22 @@ export default function AdminOverviewPage() {
 
   useEffect(() => {
     if (!token) return;
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`${API_BASE}/api/admin/stats`, { headers })
-      .then(r => r.json())
+    setFailed(false);
+    fetch(`${API_BASE}/api/admin/stats`, { headers, signal: controller.signal })
+      .then(r => {
+        if (!r.ok) throw new Error('Statistics unavailable');
+        return r.json();
+      })
       .then(d => setStats(d))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [token, headers]);
+
+  if (loading) return <p role="status">Loading overview…</p>;
+  if (failed) return <p role="alert">Unable to load the overview. Refresh to try again.</p>;
 
   const fulfillRate = stats.totalRequests > 0
     ? Math.round((stats.fulfilledRequests / stats.totalRequests) * 100)
@@ -154,21 +164,16 @@ export default function AdminOverviewPage() {
       {/* ── header ── */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900">Overview</h2>
-          <p className="mt-1 text-slate-500">Real-time snapshot of the blood bank platform.</p>
+          <h2 className="text-3xl font-extrabold tracking-tight text-stone-900">Overview</h2>
+          <p className="mt-1 text-slate-500">Registered donors and requests currently on file.</p>
         </div>
-        {loading && (
-          <span className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-500 shadow-sm">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
-            Refreshing…
-          </span>
-        )}
+
       </div>
 
       {/* ── 4 KPI cards ── */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard label="Total Donors"     value={stats.totalDonors}        accent="border-red-100"   sub="Registered donors" />
-        <StatCard label="Total Requests"   value={stats.totalRequests}      accent="border-blue-100"  sub="All time" />
+        <StatCard label="Total Requests"   value={stats.totalRequests}      accent="border-blue-100"  sub="Currently on file" />
         <StatCard label="Pending"          value={stats.pendingRequests}    accent="border-amber-100" sub="Awaiting match" />
         <StatCard label="Fulfilled"        value={stats.fulfilledRequests}   accent="border-green-100" sub="Successfully matched" />
       </div>
@@ -176,7 +181,7 @@ export default function AdminOverviewPage() {
       {/* ── fulfilment + pending rings ── */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
-        <div className="flex items-center gap-6 rounded-2xl border border-slate-200 bg-white px-7 py-6 shadow-sm">
+        <div className="flex items-center gap-3 sm:gap-5 rounded-2xl border border-slate-200 bg-white px-4 sm:px-6 py-6 shadow-sm">
           <div className="relative shrink-0">
             <DonutRing pct={fulfillRate} color="#16a34a" />
             <span className="absolute inset-0 flex items-center justify-center text-sm font-black text-slate-900">
@@ -184,17 +189,14 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Fulfilment Rate</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Fulfilled on file</p>
             <p className="mt-1 text-2xl font-black text-slate-900">{stats.fulfilledRequests} fulfilled</p>
-            <p className="mt-0.5 text-sm text-slate-500">out of {stats.totalRequests} total requests</p>
-            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-              {fulfillRate >= 70 ? 'Performing well' : fulfillRate >= 40 ? 'Room to improve' : 'Needs attention'}
-            </div>
+            <p className="mt-0.5 text-sm text-slate-500">out of {stats.totalRequests} requests on file</p>
+            <p className="mt-2 text-xs text-slate-500">Requests moved to donation history are excluded.</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-6 rounded-2xl border border-slate-200 bg-white px-7 py-6 shadow-sm">
+        <div className="flex items-center gap-3 sm:gap-5 rounded-2xl border border-slate-200 bg-white px-4 sm:px-6 py-6 shadow-sm">
           <div className="relative shrink-0">
             <DonutRing pct={pendingRate} color="#f59e0b" />
             <span className="absolute inset-0 flex items-center justify-center text-sm font-black text-slate-900">
@@ -204,7 +206,7 @@ export default function AdminOverviewPage() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Pending Rate</p>
             <p className="mt-1 text-2xl font-black text-slate-900">{stats.pendingRequests} pending</p>
-            <p className="mt-0.5 text-sm text-slate-500">out of {stats.totalRequests} total requests</p>
+            <p className="mt-0.5 text-sm text-slate-500">out of {stats.totalRequests} requests on file</p>
             <div className={`mt-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
               pendingRate > 50
                 ? 'border-red-200 bg-red-50 text-red-700'
@@ -220,10 +222,10 @@ export default function AdminOverviewPage() {
       </div>
 
       {/* ── chart + table row ── */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
 
         {/* Bar chart — spans 3 cols */}
-        <div className="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="xl:col-span-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-5">
             <h3 className="text-lg font-black text-slate-900">Donors by Blood Group</h3>
             <p className="text-sm text-slate-400">Distribution across all {stats.totalDonors} registered donors</p>
@@ -239,13 +241,13 @@ export default function AdminOverviewPage() {
                   tick={{ fontSize: 12, fontWeight: 700, fill: '#64748b' }}
                   axisLine={false} tickLine={false}
                 />
-                <YAxis
+                <YAxis allowDecimals={false}
                   tick={{ fontSize: 11, fill: '#94a3b8' }}
                   axisLine={false} tickLine={false}
                   width={28}
                 />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f1f5f9', radius: 6 }} />
-                <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                <Bar maxBarSize={64} dataKey="value" radius={[6, 6, 0, 0]}>
                   {chartData.map((entry, i) => (
                     <Cell
                       key={entry.name}
@@ -272,10 +274,10 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* Status table — spans 2 cols */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="xl:col-span-2 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="border-b border-slate-100 px-6 py-5">
             <h3 className="text-lg font-black text-slate-900">Blood Group Status</h3>
-            <p className="text-sm text-slate-400">Live availability per group</p>
+            <p className="text-sm text-slate-400">Registered donors per group</p>
           </div>
           {stats.bloodGroupCounts.length === 0 ? (
             <div className="flex h-48 items-center justify-center text-slate-400 text-sm px-6">No donor data yet.</div>
@@ -315,10 +317,10 @@ export default function AdminOverviewPage() {
           <div className="flex items-start gap-3">
             <span className="text-xl shrink-0">🚨</span>
             <div className="space-y-1">
-              <p className="font-bold text-red-700">Blood Supply Alert</p>
+              <p className="font-bold text-red-700">Donor registration alert</p>
               {criticalGroups.length > 0 && (
                 <p className="text-sm text-red-600">
-                  <strong>Critical:</strong> {criticalGroups.map(g => g._id).join(', ')} — fewer than {CRITICAL + 1} donors available.
+                  <strong>Critical:</strong> {criticalGroups.map(g => g._id).join(', ')} — fewer than {CRITICAL + 1} donors registered.
                 </p>
               )}
               {lowGroups.length > 0 && (
