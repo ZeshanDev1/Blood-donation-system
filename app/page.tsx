@@ -2,7 +2,7 @@
 import { TeamYearFilter } from '@/components/TeamYearFilter';
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Instagram, Facebook, ExternalLink, ArrowUpRight, Droplet, HeartPulse, Menu, X, MapPin } from 'lucide-react';
+import { Instagram, Facebook, ExternalLink, ArrowUpRight, Droplet, Menu, X, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { SocietyLogo } from '@/components/PublicForm';
@@ -181,14 +181,14 @@ export default function Home() {
       </nav>
 
       <main>
-        <section id="mission" className="relative mx-auto grid max-w-7xl items-center gap-7 px-5 py-9 sm:px-10 sm:py-14 lg:grid-cols-[1.25fr_1fr] lg:gap-12 lg:py-16 scroll-mt-24">
-          <div className="text-center lg:text-left">
-            <p className="flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-semibold tracking-[.18em] uppercase text-[#ae1833]">
-              <MapPin size={15} /> Quetta, Pakistan
-            </p>
-            <h1 className="mt-5 text-[clamp(2.25rem,10.9vw,4.8rem)] lg:text-[clamp(3.6rem,5.85vw,4.9rem)] font-extrabold leading-[1.04] tracking-[-.055em]">
-              <span className="text-[#cb173a]">QIMS</span> Blood<br />Donors Society
+        <section id="mission" className="relative isolate flex flex-col justify-center gap-7 pt-10 sm:pt-14 lg:min-h-[clamp(28rem,39vw,39rem)] lg:py-16 scroll-mt-24">
+          <div className="mx-auto w-full max-w-7xl px-5 text-center sm:px-10 lg:text-left">
+            <h1 className="text-[clamp(2.15rem,10.6vw,4.8rem)] lg:text-[clamp(3.6rem,5.85vw,4.9rem)] font-extrabold leading-[1.04] tracking-[-.055em] text-[#c91839]">
+              <span className="text-black">QIMS</span> Blood<br />Donors Society
             </h1>
+            <p className="mt-5 flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-semibold tracking-[.18em] uppercase text-stone-600">
+              <MapPin size={16} className="text-[#c91839]" /> Quetta, Pakistan
+            </p>
             <div className="mt-7 sm:mt-9 flex justify-center lg:justify-start gap-2 sm:gap-4 text-[13px] min-[375px]:text-sm sm:text-base font-semibold">
               <Link href="/register" className="flex items-center justify-center gap-2 rounded-full bg-[#c91839] text-white px-2.5 min-[390px]:px-4 sm:px-7 min-h-12 sm:min-h-14 shadow-lg shadow-rose-900/15 hover:bg-[#a5122e]">
                 <Droplet size={18} className="hidden min-[390px]:block" fill="currentColor" />Register as Donor
@@ -198,13 +198,10 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <div className="relative w-[94%] max-w-[490px] mx-auto aspect-[1.95] lg:aspect-[1.15]">
-            <div className="absolute inset-0 translate-x-2 -translate-y-2 rounded-[100px_24px_100px_24px] lg:rounded-[50%_9%_50%_9%] border border-rose-200" />
-            <Image src="/qims-campus.jpeg" alt="Quetta Institute of Medical Sciences campus" fill priority sizes="(max-width: 600px) 90vw, 490px"
-              className="object-cover object-center rounded-[100px_24px_100px_24px] lg:rounded-[50%_9%_50%_9%]" />
-            <div className="absolute -left-3 bottom-[8%] grid size-15 lg:size-22 place-items-center rounded-full bg-[#c91839] border-[5px] lg:border-[7px] border-white text-white">
-              <HeartPulse className="size-7 lg:size-11" strokeWidth={1.6} />
-            </div>
+          <div className="relative -z-10 aspect-[4/3] w-full sm:aspect-[2/1] lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[58%]">
+            <Image src="/qims-campus.jpeg" alt="Quetta Institute of Medical Sciences campus" fill priority sizes="(min-width: 1024px) 58vw, 100vw"
+              className="object-cover object-center" />
+            <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,white,transparent_23%)] lg:bg-[linear-gradient(to_right,white_2%,rgba(255,255,255,0.94)_10%,rgba(255,255,255,0.55)_23%,transparent_43%)]" />
           </div>
         </section>
 

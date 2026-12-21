@@ -26,6 +26,98 @@ interface DonorOption {
 
 const BLOOD_GROUPS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 
+function DonorPicker({ donors, selectedId, onSelect, loading, failed }: {
+  donors: DonorOption[];
+  selectedId: string;
+  onSelect: (donor?: DonorOption) => void;
+  loading: boolean;
+  failed: boolean;
+}) {
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const selected = donors.find(d => d._id === selectedId);
+  const term = query.trim().toLowerCase();
+  const group = BLOOD_GROUPS.find(g => g.toLowerCase() === term);
+  const matches = donors.filter(d => group ? d.bloodGroup === group :
+    d.fullName.toLowerCase().includes(term) || d._id.slice(-6).includes(term.replace(/^#/, '')));
+  const label = (d: DonorOption) => `${d.fullName} — ${d.bloodGroup} · #${d._id.slice(-6)}`;
+
+  function close() {
+    setOpen(false);
+    setActive(-1);
+  }
+  function choose(d: DonorOption) {
+    onSelect(d);
+    setQuery('');
+    close();
+  }
+  useEffect(() => {
+    if (active >= 0) document.getElementById('donor-option-' + active)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
+  return (
+    <div className="relative">
+      <label htmlFor="donor-search" className="block mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+        Donor Name <span className="text-red-500">*</span>
+      </label>
+      <input id="donor-search" type="search" role="combobox" autoComplete="off" required
+        aria-expanded={open} aria-controls="donor-results" aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? 'donor-option-' + active : undefined}
+        placeholder="Search by name, blood group or ID"
+        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
+        value={selected ? label(selected) : query}
+        onFocus={e => { e.target.select(); setOpen(true); }}
+        onClick={() => setOpen(true)}
+        onBlur={close}
+        onChange={e => {
+          if (selectedId) onSelect();
+          setQuery(e.target.value);
+          setActive(-1);
+          setOpen(true);
+        }}
+        onKeyDown={e => {
+          if (e.key === 'Escape' && open) {
+            e.preventDefault();
+            close();
+          } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            setOpen(true);
+            if (matches.length) setActive(e.key === 'ArrowDown'
+              ? Math.min(active + 1, matches.length - 1)
+              : active < 0 ? matches.length - 1 : Math.max(active - 1, 0));
+          } else if (e.key === 'Enter' && open) {
+            e.preventDefault();
+            const donor = matches[active] ?? (matches.length === 1 ? matches[0] : undefined);
+            if (donor) choose(donor);
+          }
+        }}
+      />
+      {open && (
+        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+          <div id="donor-results" role="listbox" aria-label="Matching donors" className="max-h-[min(15rem,35dvh)] overflow-y-auto overscroll-contain">
+            {matches.map((d, i) => (
+              <div key={d._id} id={'donor-option-' + i} role="option" aria-selected={selectedId === d._id}
+                onMouseDown={e => e.preventDefault()} onClick={() => choose(d)}
+                className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-rose-50 ${i === active ? 'bg-rose-100' : ''}`}>
+                <span className="min-w-0 flex-1 break-words font-medium">{d.fullName}</span>
+                <span className="font-bold text-rose-700">{d.bloodGroup}</span>
+                <span className="font-mono text-xs text-slate-500">#{d._id.slice(-6)}</span>
+              </div>
+            ))}
+          </div>
+          <p role="status" className="border-t px-3 py-2 text-xs text-slate-600">
+            {loading ? 'Loading donors…' : failed ? 'Unable to load donors. Refresh to try again.'
+              : matches.length ? `${matches.length} matching donor${matches.length === 1 ? '' : 's'} · Select a donor`
+              : 'No matching donors. Try another name or group.'}
+          </p>
+        </div>
+      )}
+      {!open && query && !selected && <p role="alert" className="mt-1 text-sm text-rose-700">Select a registered donor from the list.</p>}
+    </div>
+  );
+}
+
 const BG_COLORS: Record<string, string> = {
   'O+':  'bg-red-100 text-red-700 border-red-200',
   'O-':  'bg-red-200 text-red-800 border-red-300',
@@ -83,6 +175,7 @@ export default function AdminHistoryPage() {
     hospitalName: '', notes: '',
   };
   const [form, setForm] = useState(emptyForm);
+  const [optionsFailed, setOptionsFailed] = useState(false);
 
   const headers = useMemo(() => ({
     'Content-Type': 'application/json',
@@ -94,20 +187,14 @@ export default function AdminHistoryPage() {
     if (!token) return;
     Promise.all([
       fetch(`${API_BASE}/api/admin/history`, { headers }).then(r => r.json()),
-      fetch(`${API_BASE}/api/admin/history/options`,  { headers }).then(r => r.json()),
+      fetch(`${API_BASE}/api/admin/history/options`, { headers })
+        .then(r => r.ok ? r.json() : null).catch(() => null),
     ]).then(([hData, dData]) => {
       setHistory(hData.history || []);
-      setDonors(dData.donors  || []);
-    }).catch(() => {}).finally(() => setLoading(false));
+      setOptionsFailed(!Array.isArray(dData?.donors));
+      setDonors(dData?.donors || []);
+    }).catch(() => setOptionsFailed(true)).finally(() => setLoading(false));
   }, [token]);
-
-  /* auto-fill blood group when donor changes */
-  useEffect(() => {
-    if (form.donorId) {
-      const d = donors.find(d => d._id === form.donorId);
-      if (d) setForm(f => ({ ...f, bloodGroup: d.bloodGroup }));
-    }
-  }, [form.donorId, donors]);
 
   /* filter logic */
   const filtered = useMemo(() => {
@@ -334,19 +421,8 @@ export default function AdminHistoryPage() {
 
             <form onSubmit={handleSubmit} className="px-4 sm:px-6 py-6 space-y-4">
 
-              {/* donor select */}
-              <div>
-                <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Donor Name <span className="text-red-500">*</span>
-                </label>
-                <select value={form.donorId} onChange={e => setForm(f => ({ ...f, donorId: e.target.value }))} required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 transition">
-                  <option value="">Select donor…</option>
-                  {donors.map(d => (
-                    <option key={d._id} value={d._id}>{d.fullName} — {d.bloodGroup}</option>
-                  ))}
-                </select>
-              </div>
+              <DonorPicker donors={donors} selectedId={form.donorId} loading={loading} failed={optionsFailed}
+                onSelect={d => setForm(f => ({ ...f, donorId: d?._id || '', bloodGroup: d?.bloodGroup || '' }))} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-semibold">
                 <label>Month
