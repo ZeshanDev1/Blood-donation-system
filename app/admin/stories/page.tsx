@@ -5,6 +5,7 @@ import { useAdminAuth } from '@/lib/adminAuthContext';
 import { API_BASE, imageSrc } from '@/lib/api';
 
 interface StoryItem {
+  manualPosition?: number;
   storyDate?: string;
   createdAt?: string;
   _id: string;
@@ -14,12 +15,14 @@ interface StoryItem {
 }
 
 interface StoryFormState {
+  manualPosition: string;
   storyDate: string;
   title: string;
   description: string;
 }
 
 const emptyForm: StoryFormState = {
+  manualPosition: '',
   storyDate: '',
   title: '',
   description: '',
@@ -62,6 +65,7 @@ export default function AdminStoriesPage() {
   const handleEdit = (story: StoryItem) => {
     setEditingId(story._id);
     setForm({
+      manualPosition: story.manualPosition?.toString() ?? '',
       storyDate: story.storyDate || '',
       title: story.title,
       description: story.description,
@@ -78,6 +82,7 @@ export default function AdminStoriesPage() {
 
     try {
       const payload = new FormData();
+      payload.append('manualPosition', form.manualPosition);
       payload.append('storyDate', form.storyDate.trim());
       payload.append('title', form.title);
       payload.append('description', form.description);
@@ -173,6 +178,15 @@ export default function AdminStoriesPage() {
             {/* Left — text fields */}
             <div className="space-y-6 p-4 sm:p-8">
 
+              <label className="block text-sm font-semibold text-slate-700">
+                Homepage position (optional)
+                <input type="number" min="1" step="1" inputMode="numeric" placeholder="Automatic"
+                  value={form.manualPosition} onChange={e => setForm({ ...form, manualPosition: e.target.value })}
+                  className="mt-2 block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" />
+                <span className="mt-1 block text-xs font-normal text-slate-500">
+                  Choose 1 to {stories.length + (editingId ? 0 : 1)}. Clear to return to date order.
+                </span>
+              </label>
               <label className="block text-sm font-semibold text-slate-700">
                 Story year or date
                 <input value={form.storyDate} placeholder="2024 or 2024-06-15"
@@ -417,7 +431,7 @@ export default function AdminStoriesPage() {
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {stories.map((story) => (
+          {stories.map((story, index) => (
             <article
               key={story._id}
               className={`group overflow-hidden rounded-3xl border bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-red-500/10 ${
@@ -440,7 +454,7 @@ export default function AdminStoriesPage() {
                   </div>
                 )}
                 <h4 className="absolute bottom-3 left-3 right-3 text-base font-black leading-tight text-white line-clamp-2">
-                  <span className="block text-xs font-medium text-white">{story.storyDate || story.createdAt?.slice(0, 10)}</span>
+                  <span className="block text-xs font-medium text-white">#{index + 1} {story.manualPosition ? "(pinned " + story.manualPosition + ")" : ""} · {story.storyDate || story.createdAt?.slice(0, 10)}</span>
                   {story.title}
                 </h4>
               </div>
