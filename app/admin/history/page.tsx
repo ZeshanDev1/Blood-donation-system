@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useAdminAuth } from '@/lib/adminAuthContext';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { API_BASE } from '@/lib/api';
 
 /* ─── types ─── */
@@ -15,6 +16,7 @@ interface HistoryEntry {
   donationDate: string;
   hospitalName: string;
   notes: string;
+  entryKey?: string;
   entryId: string | null;
 }
 
@@ -163,6 +165,10 @@ export default function AdminHistoryPage() {
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast]           = useState<{ msg: string; ok: boolean } | null>(null);
 
+  const [selected, setSelected] = useState<HistoryEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
   /* filter state */
   const [search, setSearch]           = useState('');
   const [filterBG, setFilterBG]       = useState('');
@@ -181,6 +187,39 @@ export default function AdminHistoryPage() {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`,
   }), [token]);
+
+  async function deleteEntry() {
+    if (!selected?.entryKey || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const url = API_BASE + '/api/admin/history';
+      const response = await fetch(url + '/' + selected.donorId + '/' + selected.entryKey, {
+        method: 'DELETE', headers,
+      });
+      if (!response.ok && response.status !== 409) {
+        setDeleteError((await response.json()).error || 'Unable to delete entry.');
+        return;
+      }
+      setSelected(null);
+      if (response.ok) setHistory(rows => rows.filter(row => row.entryKey !== selected.entryKey));
+      try {
+        const refreshed = await fetch(url, { headers, cache: 'no-store' });
+        if (!refreshed.ok) throw new Error();
+        setHistory((await refreshed.json()).history);
+        setToast(response.ok
+          ? { msg: 'Donation entry deleted.', ok: true }
+          : { msg: 'History changed. Review the refreshed entries.', ok: false });
+      } catch {
+        setToast({ msg: (response.ok ? 'Entry deleted. ' : 'History changed. ') + 'Reload to refresh history.', ok: false });
+      }
+      setTimeout(() => setToast(null), 5000);
+    } catch {
+      setDeleteError('Could not confirm deletion. Reload history before retrying.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   /* fetch history + donors */
   useEffect(() => {
@@ -350,7 +389,7 @@ export default function AdminHistoryPage() {
             <table className="record-table w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100">
-                  {['Date', 'Donor', 'Blood Group', 'Recipient', 'Location', 'Notes'].map(h => (
+                  {['Date', 'Donor', 'Blood Group', 'Recipient', 'Location', 'Notes', 'Actions'].map(h => (
                     <th key={h} className="px-5 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap">
                       {h}
                     </th>
@@ -361,7 +400,7 @@ export default function AdminHistoryPage() {
                 {filtered.map((entry, i) => {
                   const bgClass = BG_COLORS[entry.bloodGroup] ?? 'bg-slate-100 text-slate-600 border-slate-200';
                   return (
-                    <tr key={`${entry.donorId}-${i}`} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={entry.entryKey ?? `${entry.donorId}-${i}`} className="hover:bg-slate-50/70 transition-colors">
 
                       {/* date */}
                       <td data-label="Date" className="px-5 py-4 whitespace-nowrap">
@@ -391,6 +430,13 @@ export default function AdminHistoryPage() {
 
                       {/* notes */}
                       <td data-label="Notes" className="px-5 py-4 text-slate-400 max-w-[200px] truncate">{entry.notes || '—'}</td>
+                      <td data-label="Actions" className="px-5 py-4">
+                        <button type="button" disabled={!entry.entryKey || deleting}
+                          onClick={() => { setDeleteError(''); setSelected(entry); }}
+                          className="rounded-lg border border-rose-200 px-3 py-2 font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">
+                          Delete
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -506,6 +552,28 @@ export default function AdminHistoryPage() {
           </div>
         </div>
       )}
+
+      <Dialog open={!!selected} onOpenChange={open => { if (!open && !deleting) setSelected(null); }}>
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto">
+          <DialogTitle>Delete donation entry?</DialogTitle>
+          <DialogDescription>This permanently removes one donation. The donor profile stays intact.</DialogDescription>
+          {selected && (
+            <div className="rounded-xl bg-stone-50 p-4 text-sm wrap-anywhere">
+              <strong>{selected.donorName} · {selected.bloodGroup}</strong>
+              <p>{formatDate(selected.donationDate)} · {selected.hospitalName}</p>
+              <p>Recipient: {selected.recipientName}</p>
+              <p>{selected.notes}</p>
+            </div>
+          )}
+          {deleteError && <p role="alert" className="text-rose-700">{deleteError}</p>}
+          <div className="flex justify-end gap-2">
+            <button disabled={deleting} onClick={() => setSelected(null)} className="rounded-xl border px-4 py-3">Cancel</button>
+            <button disabled={deleting} onClick={deleteEntry} className="rounded-xl bg-rose-700 px-4 py-3 font-semibold text-white">
+              {deleting ? 'Deleting…' : 'Delete entry'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* toast */}
       {toast && <Toast msg={toast.msg} ok={toast.ok} />}

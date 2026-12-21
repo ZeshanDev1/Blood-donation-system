@@ -1,4 +1,5 @@
 'use client';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TeamYearFilter } from '@/components/TeamYearFilter';
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -25,6 +26,35 @@ interface StoryItem {
   title: string;
   description: string;
   imageUrl: string;
+}
+
+function Opening() {
+  const [visible, setVisible] = useState(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (!started.current) {
+      try {
+        if (sessionStorage.getItem('qbds-opening-seen')) return;
+        sessionStorage.setItem('qbds-opening-seen', '1');
+      } catch {
+        // Storage may be unavailable in private browsing.
+      }
+      started.current = true;
+      setVisible(true);
+    }
+    const timer = window.setTimeout(() => setVisible(false), 6200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <p dir="rtl" lang="ar" className="homepage-opening">
+      {"بسم الله الرحمن الرحيم".split(' ').map((word, index) => (
+        <span key={word} style={{ animationDelay: [0, 0.7, 1.32, 2.22][index] + 's' }}>{word}{' '}</span>
+      ))}
+    </p>
+  );
 }
 
 export default function Home() {
@@ -63,8 +93,6 @@ export default function Home() {
   const [lightboxStory, setLightboxStory] = useState<StoryItem | null>(null);
   const slideshowRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Event detail expansion
-  const [expandedEvent, setExpandedEvent] = useState<string | null>(null);
 
   // Mobile nav menu
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -118,9 +146,6 @@ export default function Home() {
 
   const featuredEvents = useMemo(() => events.slice(0, 6), [events]);
 
-  const toggleEvent = (id: string) => {
-    setExpandedEvent((prev) => (prev === id ? null : id));
-  };
 
   useEffect(() => {
   let active = true;
@@ -155,9 +180,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white text-[#211e27] overflow-x-clip">
-      <p dir="rtl" lang="ar" className="bg-rose-50 py-1 text-center font-serif text-base leading-6 text-rose-900">
-        <span className="homepage-opening inline-block">بسم الله الرحمن الرحيم</span>
-      </p>
+      <Opening />
       <nav aria-label="Main" className="sticky top-0 z-50 border-b border-black/5 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-1 px-3 min-[375px]:px-5 sm:px-10 h-17 lg:h-21">
           <SocietyLogo />
@@ -419,171 +442,36 @@ export default function Home() {
             <p className="text-center text-stone-600">Check back soon for new donation drives.</p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {featuredEvents.map((event, index) => {
-                const isExpanded = expandedEvent === event._id;
+              {featuredEvents.map(event => {
+                const poster = imageSrc(event.imageUrl);
+                const date = new Date(event.date).toLocaleDateString('en-US', {
+                  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Karachi',
+                });
                 return (
-                  <motion.div
-                    key={event._id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.08, duration: 0.5 }}
-                    className={`group relative h-80 overflow-hidden rounded-2xl border cursor-pointer transition-all duration-300 ${
-                      isExpanded
-                        ? 'border-red-500/60 shadow-xl shadow-red-600/20'
-                        : 'border-red-900/30 hover:border-red-600/40'
-                    } bg-gray-950`}
-                    onClick={() => toggleEvent(event._id)}
-                    layout
-                  >
-                    <AnimatePresence mode="wait">
-                      {isExpanded ? (
-                        /* ── EXPANDED VIEW (compact description reveal) ── */
-                        <motion.div
-                          key="expanded"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="absolute inset-0"
-                        >
-                          {/* Blurred dimmed image backdrop */}
-                          <img
-                            src={imageSrc(event.imageUrl)}
-                            alt={event.title}
-                            className="absolute inset-0 h-full w-full object-cover scale-105 blur-[2px]"
-                            onError={(e) => {
-                              e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23222" width="400" height="300"/%3E%3C/svg%3E';
-                            }}
-                          />
-                          <div className="absolute inset-0 bg-black/80" />
-
-                          {/* Close button */}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setExpandedEvent(null); }}
-                            className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-gray-300 hover:text-white hover:border-white/40 backdrop-blur-sm transition-all"
-                            aria-label="Close"
-                          >
-                            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-
-                          {/* Content */}
-                          <div className="relative z-[1] flex h-full flex-col p-7">
-                            <motion.p
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.12, duration: 0.4 }}
-                              className="text-[11px] uppercase tracking-[0.2em] text-red-400 font-semibold"
-                            >
-                              Blood Drive
-                            </motion.p>
-                            <motion.h3
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.18, duration: 0.4 }}
-                              className="mt-1.5 text-xl md:text-2xl font-black text-white leading-tight pr-10"
-                            >
-                              {event.title}
-                            </motion.h3>
-
-                            {/* gradient divider */}
-                            <motion.div
-                              initial={{ scaleX: 0 }}
-                              animate={{ scaleX: 1 }}
-                              transition={{ delay: 0.24, duration: 0.5, ease: 'easeOut' }}
-                              className="mt-4 h-0.5 w-16 origin-left rounded-full bg-gradient-to-r from-red-600 to-red-400"
-                            />
-
-                            <motion.p
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.3, duration: 0.45 }}
-                              className="mt-4 flex-1 overflow-y-auto pr-1 text-sm md:text-[15px] leading-relaxed text-gray-200 scrollbar-hide"
-                            >
-                              {event.description}
-                            </motion.p>
-
-                            <motion.button
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              transition={{ delay: 0.4, duration: 0.4 }}
-                              onClick={(e) => { e.stopPropagation(); setExpandedEvent(null); }}
-                              className="mt-3 inline-flex items-center gap-1.5 self-start text-xs font-semibold text-white/60 hover:text-red-400 transition-colors"
-                            >
-                              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-                              </svg>
-                              Close
-                            </motion.button>
-                          </div>
-                        </motion.div>
-                      ) : (
-                        /* ── COLLAPSED CARD ── */
-                        <motion.div
-                          key="collapsed"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="relative h-80"
-                        >
-                          {/* Full-bleed image */}
-                          <img
-                            src={imageSrc(event.imageUrl)}
-                            alt={event.title}
-                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                            onError={(e) => {
-                              e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23222" width="400" height="300"/%3E%3C/svg%3E';
-                            }}
-                          />
-                          {/* Gradient scrim */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/10 transition-opacity duration-300 group-hover:from-black/95" />
-
-                          {/* Date badge */}
-                          <div className="absolute top-4 left-4 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow-lg shadow-red-600/40">
-                            {new Date(event.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </div>
-
-                          {/* Expand hint */}
-                          <div className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 border border-white/20 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-sm">
-                            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </div>
-
-                          {/* Bottom info — title, time, location */}
-                          <div className="absolute bottom-0 left-0 right-0 p-6 transition-transform duration-300 group-hover:-translate-y-1">
-                            <p className="mb-2 text-[11px] uppercase tracking-[0.2em] text-red-400 font-semibold">Blood Drive</p>
-                            <h3 className="text-xl md:text-2xl font-black text-white leading-tight line-clamp-2 drop-shadow-lg">
-                              {event.title}
-                            </h3>
-
-                            <div className="mt-4 flex flex-wrap gap-2">
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-medium text-gray-100 backdrop-blur-sm">
-                                <svg className="h-3.5 w-3.5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                {event.time}
-                              </span>
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-medium text-gray-100 backdrop-blur-sm max-w-[60%]">
-                                <svg className="h-3.5 w-3.5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                                <span className="truncate">{event.location}</span>
-                              </span>
-                            </div>
-
-                            <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white/70 group-hover:text-red-400 transition-colors">
-                              <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
-                              Click to view details
-                            </p>
-                          </div>
-                        </motion.div>
+                  <Dialog key={event._id}>
+                    <DialogTrigger className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white text-left shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-rose-600">
+                      {poster && <img src={poster} alt="" className="aspect-video w-full object-cover" onError={e => e.currentTarget.hidden = true} />}
+                      <span className="flex w-full flex-1 flex-col gap-2 p-5">
+                        <span className="text-sm font-semibold text-rose-700">{date} {event.time}</span>
+                        <span className="text-xl font-bold wrap-anywhere">{event.title}</span>
+                        <span className="truncate text-stone-600">{event.location}</span>
+                        <span className="mt-auto flex items-center gap-1 pt-3 font-semibold text-rose-700 group-hover:underline">View event <ArrowUpRight size={18} /></span>
+                      </span>
+                    </DialogTrigger>
+                    <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl sm:max-w-2xl">
+                      <DialogTitle className="pr-7 text-2xl wrap-anywhere">{event.title}</DialogTitle>
+                      <DialogDescription className="font-medium text-rose-800 wrap-anywhere">
+                        {date} {event.time} <br />{event.location}
+                      </DialogDescription>
+                      {poster && (
+                        <a href={poster} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-rose-700">
+                          <img src={poster} alt={event.title} className="mb-2 max-h-[52dvh] w-full rounded-xl bg-stone-50 object-contain" onError={e => e.currentTarget.hidden = true} />
+                          Open full image <ExternalLink className="inline" size={14} />
+                        </a>
                       )}
-                    </AnimatePresence>
-                  </motion.div>
+                      <p className="whitespace-pre-line leading-relaxed wrap-anywhere">{event.description}</p>
+                    </DialogContent>
+                  </Dialog>
                 );
               })}
             </div>

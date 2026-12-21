@@ -885,12 +885,44 @@
   .record-table td .whitespace-nowrap { white-space: normal; }
 }
 
+.homepage-opening {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .18em;
+  background: linear-gradient(90deg, white, #fff1f2, white);
+  color: #881337;
+  font: clamp(1.5rem, 7vw, 2.25rem)/1.7 "Traditional Arabic", "Times New Roman", serif;
+  padding: .2rem 0;
+}
+.homepage-opening::before, .homepage-opening::after {
+  content: "";
+  width: min(10vw, 7rem);
+  height: 1px;
+  margin-inline: .22em;
+  background: linear-gradient(to right, #e18a97, transparent);
+}
+.homepage-opening::after { transform: rotate(180deg); }
+
 @media (prefers-reduced-motion: no-preference) {
   .homepage-opening {
-    animation: write-opening 2.6s ease-in-out both;
+    overflow: hidden;
+    animation: close-opening 1s ease-in-out 5.15s both;
   }
+  @keyframes close-opening {
+    0%, 55% { height: calc(1.7em + .4rem); }
+    0% { opacity: 1; }
+    55% { opacity: 0; }
+    100% { opacity: 0; height: 0; padding-block: 0; }
+  }
+  .homepage-opening span {
+    animation: write-opening .66s ease-in-out both;
+  }
+  .homepage-opening span:nth-last-child(-n+2) { animation-duration: .92s; }
   @keyframes write-opening {
-    from { clip-path: inset(-10% 0 -10% 100%); }
-    to { clip-path: inset(-10% 0 -10% 0); }
+    from { clip-path: inset(-10% -5% -10% 105%); }
+    38% { clip-path: inset(-10% -5% -10% 58%); }
+    54% { clip-path: inset(-10% -5% -10% 50%); }
+    to { clip-path: inset(-10% -5% -10% -5%); }
   }
 }
